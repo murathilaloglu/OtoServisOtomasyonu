@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Varlık (entity) sınıfları: Musteri, Arac, ServisKaydi...
+       Hiçbir katmana bağımlı değildir; diğer tüm katmanlar bunu kullanır. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RootNamespace>OtoServis.Entities</RootNamespace>
+  </PropertyGroup>
+
+</Project>

@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Arayüz katmanı: Windows Forms + DevExpress.
+       DevExpress paketleri YALNIZCA bu projeye eklenecek. -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RootNamespace>OtoServis.UI</RootNamespace>
+    <AssemblyName>OtoServis</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Migration komutları bu başlangıç projesi üzerinden çalışır -->
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.16">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+    <!-- appsettings dosyalarından ayar okumak için -->
+    <PackageReference Include="Microsoft.Extensions.Configuration.Json" Version="10.0.16" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\OtoServis.Entities\OtoServis.Entities.csproj" />
+    <ProjectReference Include="..\OtoServis.Business\OtoServis.Business.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Gizli ayarlar (bağlantı dizesi, Gemini API anahtarı) bu dosyada; .gitignore ile repoya girmez -->
+    <None Update="appsettings.Local.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

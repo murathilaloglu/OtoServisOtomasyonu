@@ -1,0 +1,38 @@
+# ---- Visual Studio ----
+.vs/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+# ---- Derleme çıktıları ----
+[Bb]in/
+[Oo]bj/
+[Dd]ebug/
+[Rr]elease/
+x64/
+x86/
+[Ll]og/
+TestResults/
+
+# ---- NuGet ----
+*.nupkg
+packages/
+project.lock.json
+
+# ---- Gizli ayarlar (ASLA repoya girmemeli) ----
+appsettings.Local.json
+*.secrets.json
+.env
+
+# ---- Yerel veritabanı dosyaları ----
+*.mdf
+*.ldf
+
+# ---- DevExpress ----
+*.licx.bak
+
+# ---- İşletim sistemi ----
+Thumbs.db
+Desktop.ini
+.DS_Store
