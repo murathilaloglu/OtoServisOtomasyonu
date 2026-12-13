@@ -1,0 +1,204 @@
+using OtoServis.Business.Exceptions;
+using OtoServis.DataAccess.Context;
+using OtoServis.DataAccess.Repositories;
+using OtoServis.Entities;
+using OtoServis.Entities.Enums;
+using OtoServis.Entities.Personeller;
+
+namespace OtoServis.Business.Services;
+
+/// <summary>
+/// Uygulamanın merkezi iş akışı: servis kaydı açma, usta atama,
+/// işçilik/parça ekleme, durum değiştirme.
+/// </summary>
+public class ServisKaydiService : ServisBase<ServisKaydi>
+{
+    private readonly IServisKaydiRepository _servisRepository;
+    private readonly IRepository<Arac> _aracRepository;
+    private readonly IRepository<ServisDanismani> _danismanRepository;
+    private readonly IRepository<Usta> _ustaRepository;
+    private readonly IRepository<Parca> _parcaRepository;
+    private readonly IRepository<ServisIslem> _islemRepository;
+    private readonly IRepository<ServisParca> _servisParcaRepository;
+
+    public ServisKaydiService(OtoServisDbContext context) : this(new ServisKaydiRepository(context), context) { }
+
+    private ServisKaydiService(ServisKaydiRepository servisRepository, OtoServisDbContext context)
+        : base(servisRepository)
+    {
+        _servisRepository = servisRepository;
+        _aracRepository = new Repository<Arac>(context);
+        _danismanRepository = new Repository<ServisDanismani>(context);
+        _ustaRepository = new Repository<Usta>(context);
+        _parcaRepository = new Repository<Parca>(context);
+        _islemRepository = new Repository<ServisIslem>(context);
+        _servisParcaRepository = new Repository<ServisParca>(context);
+    }
+
+    protected override string KayitAdi => "Servis kaydı";
+
+    protected override void Dogrula(ServisKaydi s, List<string> hatalar)
+    {
+        if (!_aracRepository.VarMi(a => a.Id == s.AracId))
+            hatalar.Add("Servise gelen aracı seçin.");
+
+        if (!_danismanRepository.VarMi(d => d.Id == s.DanismanId))
+            hatalar.Add("Kaydı açan servis danışmanını seçin.");
+
+        if (s.UstaId.HasValue && !_ustaRepository.VarMi(u => u.Id == s.UstaId.Value))
+            hatalar.Add("Seçilen usta bulunamadı.");
+
+        if (string.IsNullOrWhiteSpace(s.SikayetMetni) || s.SikayetMetni.Trim().Length < 10)
+            hatalar.Add("Müşteri şikâyetini en az 10 karakterle açıklayın.");
+
+        if (s.Kilometre < 0)
+            hatalar.Add("Kilometre negatif olamaz.");
+
+        if (s.TeslimTarihi.HasValue && s.TeslimTarihi < s.GirisTarihi)
+            hatalar.Add("Teslim tarihi giriş tarihinden önce olamaz.");
+    }
+
+    protected override void SilmedenOnceKontrol(ServisKaydi s)
+    {
+        if (s.Durum is ServisDurumu.Tamamlandi or ServisDurumu.TeslimEdildi)
+            throw new IsKuraliException("Tamamlanmış veya teslim edilmiş servis kaydı silinemez; iptal edebilirsiniz.");
+    }
+
+    public override void Ekle(ServisKaydi s)
+    {
+        // Yeni kayıt her zaman "Beklemede" başlar; dışarıdan farklı bir durumla açılamaz.
+        s.Durum = ServisDurumu.Beklemede;
+        s.TeslimTarihi = null;
+        base.Ekle(s);
+    }
+
+    // ---------------- Sorgular ----------------
+
+    public ServisKaydi GetirDetayli(int id) =>
+        _servisRepository.GetirDetayli(id) ?? throw new KayitBulunamadiException(KayitAdi, id);
+
+    public List<ServisKaydi> DurumaGoreGetir(ServisDurumu durum) => _servisRepository.DurumaGoreGetir(durum);
+
+    public List<ServisKaydi> AracGecmisi(int aracId) => _servisRepository.AracaGoreGetir(aracId);
+
+    // ---------------- İş akışı ----------------
+
+    public void UstaAta(int servisId, int ustaId)
+    {
+        var servis = DegistirilebilirKaydiGetir(servisId);
+
+        var usta = _ustaRepository.GetirById(ustaId) ?? throw new KayitBulunamadiException("Usta", ustaId);
+        if (!usta.AktifMi)
+            throw new IsKuraliException($"{usta.AdSoyad} pasif durumda; servise atanamaz.");
+
+        servis.UstaId = ustaId;
+        if (servis.Durum == ServisDurumu.Beklemede)
+            servis.Durum = ServisDurumu.Islemde;
+
+        GuvenliKaydet();
+    }
+
+    public void IslemEkle(int servisId, string aciklama, decimal ucret)
+    {
+        var hatalar = new List<string>();
+        Zorunlu(aciklama, "İşlem açıklaması", hatalar);
+        if (ucret < 0) hatalar.Add("İşçilik ücreti negatif olamaz.");
+        if (hatalar.Count > 0) throw new DogrulamaException(hatalar);
+
+        DegistirilebilirKaydiGetir(servisId);
+
+        _islemRepository.Ekle(new ServisIslem
+        {
+            ServisKaydiId = servisId,
+            Aciklama = aciklama.Trim(),
+            Ucret = ucret
+        });
+        GuvenliKaydet();
+    }
+
+    /// <summary>
+    /// Servise parça ekler ve stoktan düşer. İki değişiklik tek Kaydet() ile
+    /// birlikte yazılır: ya ikisi de olur ya hiçbiri.
+    /// </summary>
+    public void ParcaEkle(int servisId, int parcaId, int adet)
+    {
+        if (adet <= 0)
+            throw new DogrulamaException(new[] { "Adet en az 1 olmalıdır." });
+
+        DegistirilebilirKaydiGetir(servisId);
+
+        var parca = _parcaRepository.GetirById(parcaId) ?? throw new KayitBulunamadiException("Parça", parcaId);
+        if (parca.StokMiktari < adet)
+            throw new IsKuraliException($"Yetersiz stok: {parca.Ad} için stokta {parca.StokMiktari} adet var.");
+
+        var mevcut = _servisParcaRepository
+            .Bul(sp => sp.ServisKaydiId == servisId && sp.ParcaId == parcaId)
+            .FirstOrDefault();
+
+        if (mevcut is not null)
+        {
+            mevcut.Adet += adet;   // Aynı parça tekrar eklenirse yeni satır değil, adet artar
+        }
+        else
+        {
+            _servisParcaRepository.Ekle(new ServisParca
+            {
+                ServisKaydiId = servisId,
+                ParcaId = parcaId,
+                Adet = adet,
+                BirimFiyat = parca.BirimFiyat   // O anki fiyat sabitlenir
+            });
+        }
+
+        parca.StokMiktari -= adet;
+        GuvenliKaydet();
+    }
+
+    /// <summary>
+    /// Durum geçişlerini kurallara bağlar:
+    /// Beklemede → İşlemde → Tamamlandı → Teslim Edildi (ve teslimden önce her an İptal).
+    /// </summary>
+    public void DurumDegistir(int servisId, ServisDurumu yeniDurum)
+    {
+        var servis = _servisRepository.GetirDetayli(servisId)
+                     ?? throw new KayitBulunamadiException(KayitAdi, servisId);
+
+        if (servis.Durum is ServisDurumu.TeslimEdildi or ServisDurumu.IptalEdildi)
+            throw new IsKuraliException("Teslim edilmiş veya iptal edilmiş kaydın durumu değiştirilemez.");
+
+        switch (yeniDurum)
+        {
+            case ServisDurumu.Islemde when servis.UstaId is null:
+                throw new IsKuraliException("İşleme almadan önce bir usta atayın.");
+
+            case ServisDurumu.Tamamlandi when servis.UstaId is null || servis.Islemler.Count == 0:
+                throw new IsKuraliException("Tamamlamak için usta atanmış ve en az bir işlem girilmiş olmalı.");
+
+            case ServisDurumu.TeslimEdildi when servis.Durum != ServisDurumu.Tamamlandi:
+                throw new IsKuraliException("Yalnızca tamamlanmış servisler teslim edilebilir.");
+
+            case ServisDurumu.TeslimEdildi:
+                servis.TeslimTarihi = DateTime.Now;
+                break;
+        }
+
+        servis.Durum = yeniDurum;
+        GuvenliKaydet();
+    }
+
+    /// <summary>Gemini'nin ürettiği ön teşhisi kayda işler.</summary>
+    public void AiOnTeshisKaydet(int servisId, string onTeshis)
+    {
+        var servis = Getir(servisId);
+        servis.AiOnTeshis = onTeshis;
+        GuvenliKaydet();
+    }
+
+    private ServisKaydi DegistirilebilirKaydiGetir(int servisId)
+    {
+        var servis = Getir(servisId);
+        if (servis.Durum is ServisDurumu.TeslimEdildi or ServisDurumu.IptalEdildi)
+            throw new IsKuraliException("Teslim edilmiş veya iptal edilmiş kayıtta değişiklik yapılamaz.");
+        return servis;
+    }
+}
