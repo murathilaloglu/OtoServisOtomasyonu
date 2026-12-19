@@ -12,7 +12,9 @@ public partial class AracDuzenleForm : XtraForm
     public AracDuzenleForm(Arac? mevcut = null)
     {
         InitializeComponent();
+        SayfaStili.DialogButonlari(btnKaydet, btnIptal);
         _mevcut = mevcut;
+        GridYardimci.OdaktaTumunuSec(spnYil);
         spnYil.Properties.MaxValue = DateTime.Today.Year + 1;
 
         MusterileriYukle();

@@ -17,130 +17,134 @@ partial class AnaForm
 
     private void InitializeComponent()
     {
-        components = new System.ComponentModel.Container();
-        ribbonControl = new DevExpress.XtraBars.Ribbon.RibbonControl();
-        btnMusteriler = new DevExpress.XtraBars.BarButtonItem();
-        btnAraclar = new DevExpress.XtraBars.BarButtonItem();
-        btnServisKayitlari = new DevExpress.XtraBars.BarButtonItem();
-        btnParcalar = new DevExpress.XtraBars.BarButtonItem();
-        btnPersonel = new DevExpress.XtraBars.BarButtonItem();
-        ribbonPageServis = new DevExpress.XtraBars.Ribbon.RibbonPage();
-        grpKayitlar = new DevExpress.XtraBars.Ribbon.RibbonPageGroup();
-        grpStokPersonel = new DevExpress.XtraBars.Ribbon.RibbonPageGroup();
-        tabbedMdiManager = new DevExpress.XtraTabbedMdi.XtraTabbedMdiManager(components);
-        ((System.ComponentModel.ISupportInitialize)ribbonControl).BeginInit();
-        ((System.ComponentModel.ISupportInitialize)tabbedMdiManager).BeginInit();
+        fluentDesignFormContainer = new DevExpress.XtraBars.FluentDesignSystem.FluentDesignFormContainer();
+        accordionControl = new DevExpress.XtraBars.Navigation.AccordionControl();
+        elmAnaSayfa = new DevExpress.XtraBars.Navigation.AccordionControlElement();
+        elmServis = new DevExpress.XtraBars.Navigation.AccordionControlElement();
+        elmMusteriler = new DevExpress.XtraBars.Navigation.AccordionControlElement();
+        elmAraclar = new DevExpress.XtraBars.Navigation.AccordionControlElement();
+        elmParcalar = new DevExpress.XtraBars.Navigation.AccordionControlElement();
+        elmPersonel = new DevExpress.XtraBars.Navigation.AccordionControlElement();
+        fluentDesignFormControl = new DevExpress.XtraBars.FluentDesignSystem.FluentDesignFormControl();
+        skinPaletteItem = new DevExpress.XtraBars.SkinPaletteDropDownButtonItem();
+        ((System.ComponentModel.ISupportInitialize)accordionControl).BeginInit();
+        ((System.ComponentModel.ISupportInitialize)fluentDesignFormControl).BeginInit();
         SuspendLayout();
         // 
-        // ribbonControl
+        // fluentDesignFormContainer
         // 
-        ribbonControl.ExpandCollapseItem.Id = 0;
-        ribbonControl.Items.AddRange(new DevExpress.XtraBars.BarItem[] {
-            ribbonControl.ExpandCollapseItem,
-            btnMusteriler,
-            btnAraclar,
-            btnServisKayitlari,
-            btnParcalar,
-            btnPersonel});
-        ribbonControl.Location = new System.Drawing.Point(0, 0);
-        ribbonControl.MaxItemId = 6;
-        ribbonControl.Name = "ribbonControl";
-        ribbonControl.Pages.AddRange(new DevExpress.XtraBars.Ribbon.RibbonPage[] { ribbonPageServis });
-        ribbonControl.Size = new System.Drawing.Size(1100, 160);
+        fluentDesignFormContainer.Dock = System.Windows.Forms.DockStyle.Fill;
+        fluentDesignFormContainer.Location = new System.Drawing.Point(240, 31);
+        fluentDesignFormContainer.Name = "fluentDesignFormContainer";
+        fluentDesignFormContainer.Size = new System.Drawing.Size(1060, 739);
+        fluentDesignFormContainer.TabIndex = 0;
         // 
-        // btnMusteriler
+        // accordionControl
         // 
-        btnMusteriler.Caption = "Müşteriler";
-        btnMusteriler.Id = 1;
-        btnMusteriler.Name = "btnMusteriler";
-        btnMusteriler.RibbonStyle = DevExpress.XtraBars.Ribbon.RibbonItemStyles.Large;
-        btnMusteriler.ItemClick += btnMusteriler_ItemClick;
+        accordionControl.AllowItemSelection = true;
+        accordionControl.Dock = System.Windows.Forms.DockStyle.Left;
+        accordionControl.Elements.AddRange(new DevExpress.XtraBars.Navigation.AccordionControlElement[] {
+            elmAnaSayfa,
+            elmServis,
+            elmMusteriler,
+            elmAraclar,
+            elmParcalar,
+            elmPersonel});
+        accordionControl.Location = new System.Drawing.Point(0, 31);
+        accordionControl.Name = "accordionControl";
+        accordionControl.Size = new System.Drawing.Size(240, 739);
+        accordionControl.TabIndex = 1;
+        accordionControl.ViewType = DevExpress.XtraBars.Navigation.AccordionControlViewType.HamburgerMenu;
         // 
-        // btnAraclar
+        // elmAnaSayfa
         // 
-        btnAraclar.Caption = "Araçlar";
-        btnAraclar.Id = 2;
-        btnAraclar.Name = "btnAraclar";
-        btnAraclar.RibbonStyle = DevExpress.XtraBars.Ribbon.RibbonItemStyles.Large;
-        btnAraclar.ItemClick += btnAraclar_ItemClick;
+        elmAnaSayfa.Name = "elmAnaSayfa";
+        elmAnaSayfa.Style = DevExpress.XtraBars.Navigation.ElementStyle.Item;
+        elmAnaSayfa.Text = "Ana Sayfa";
+        elmAnaSayfa.Click += elmAnaSayfa_Click;
         // 
-        // btnServisKayitlari
+        // elmServis
         // 
-        btnServisKayitlari.Caption = "Servis Kayıtları";
-        btnServisKayitlari.Id = 3;
-        btnServisKayitlari.Name = "btnServisKayitlari";
-        btnServisKayitlari.RibbonStyle = DevExpress.XtraBars.Ribbon.RibbonItemStyles.Large;
-        btnServisKayitlari.ItemClick += btnServisKayitlari_ItemClick;
+        elmServis.Name = "elmServis";
+        elmServis.Style = DevExpress.XtraBars.Navigation.ElementStyle.Item;
+        elmServis.Text = "Servis Kayıtları";
+        elmServis.Click += elmServis_Click;
         // 
-        // btnParcalar
+        // elmMusteriler
         // 
-        btnParcalar.Caption = "Parçalar";
-        btnParcalar.Id = 4;
-        btnParcalar.Name = "btnParcalar";
-        btnParcalar.RibbonStyle = DevExpress.XtraBars.Ribbon.RibbonItemStyles.Large;
-        btnParcalar.ItemClick += btnParcalar_ItemClick;
+        elmMusteriler.Name = "elmMusteriler";
+        elmMusteriler.Style = DevExpress.XtraBars.Navigation.ElementStyle.Item;
+        elmMusteriler.Text = "Müşteriler";
+        elmMusteriler.Click += elmMusteriler_Click;
         // 
-        // btnPersonel
+        // elmAraclar
         // 
-        btnPersonel.Caption = "Personel";
-        btnPersonel.Id = 5;
-        btnPersonel.Name = "btnPersonel";
-        btnPersonel.RibbonStyle = DevExpress.XtraBars.Ribbon.RibbonItemStyles.Large;
-        btnPersonel.ItemClick += btnPersonel_ItemClick;
+        elmAraclar.Name = "elmAraclar";
+        elmAraclar.Style = DevExpress.XtraBars.Navigation.ElementStyle.Item;
+        elmAraclar.Text = "Araçlar";
+        elmAraclar.Click += elmAraclar_Click;
         // 
-        // ribbonPageServis
+        // elmParcalar
         // 
-        ribbonPageServis.Groups.AddRange(new DevExpress.XtraBars.Ribbon.RibbonPageGroup[] { grpKayitlar, grpStokPersonel });
-        ribbonPageServis.Name = "ribbonPageServis";
-        ribbonPageServis.Text = "Servis";
+        elmParcalar.Name = "elmParcalar";
+        elmParcalar.Style = DevExpress.XtraBars.Navigation.ElementStyle.Item;
+        elmParcalar.Text = "Parçalar";
+        elmParcalar.Click += elmParcalar_Click;
         // 
-        // grpKayitlar
+        // elmPersonel
         // 
-        grpKayitlar.ItemLinks.Add(btnMusteriler);
-        grpKayitlar.ItemLinks.Add(btnAraclar);
-        grpKayitlar.ItemLinks.Add(btnServisKayitlari);
-        grpKayitlar.Name = "grpKayitlar";
-        grpKayitlar.Text = "Kayıtlar";
+        elmPersonel.Name = "elmPersonel";
+        elmPersonel.Style = DevExpress.XtraBars.Navigation.ElementStyle.Item;
+        elmPersonel.Text = "Personel";
+        elmPersonel.Click += elmPersonel_Click;
         // 
-        // grpStokPersonel
+        // fluentDesignFormControl
         // 
-        grpStokPersonel.ItemLinks.Add(btnParcalar);
-        grpStokPersonel.ItemLinks.Add(btnPersonel);
-        grpStokPersonel.Name = "grpStokPersonel";
-        grpStokPersonel.Text = "Stok ve Personel";
+        fluentDesignFormControl.FluentDesignForm = this;
+        fluentDesignFormControl.Items.AddRange(new DevExpress.XtraBars.BarItem[] { skinPaletteItem });
+        fluentDesignFormControl.Location = new System.Drawing.Point(0, 0);
+        fluentDesignFormControl.Name = "fluentDesignFormControl";
+        fluentDesignFormControl.Size = new System.Drawing.Size(1300, 31);
+        fluentDesignFormControl.TabIndex = 2;
+        fluentDesignFormControl.TabStop = false;
+        fluentDesignFormControl.TitleItemLinks.Add(skinPaletteItem);
         // 
-        // tabbedMdiManager
+        // skinPaletteItem
         // 
-        tabbedMdiManager.MdiParent = this;
+        skinPaletteItem.Id = 0;
+        skinPaletteItem.Name = "skinPaletteItem";
         // 
         // AnaForm
         // 
         AutoScaleDimensions = new System.Drawing.SizeF(7F, 15F);
         AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
-        ClientSize = new System.Drawing.Size(1100, 700);
-        Controls.Add(ribbonControl);
-        IsMdiContainer = true;
+        ClientSize = new System.Drawing.Size(1300, 770);
+        ControlContainer = fluentDesignFormContainer;
+        Controls.Add(fluentDesignFormContainer);
+        Controls.Add(accordionControl);
+        Controls.Add(fluentDesignFormControl);
+        FluentDesignFormControl = fluentDesignFormControl;
         Name = "AnaForm";
-        Ribbon = ribbonControl;
+        NavigationControl = accordionControl;
         StartPosition = System.Windows.Forms.FormStartPosition.CenterScreen;
-        Text = "Oto Servis Otomasyonu";
+        Text = "OtoSis • Oto Servis Sistemi";
         WindowState = System.Windows.Forms.FormWindowState.Maximized;
-        ((System.ComponentModel.ISupportInitialize)ribbonControl).EndInit();
-        ((System.ComponentModel.ISupportInitialize)tabbedMdiManager).EndInit();
+        ((System.ComponentModel.ISupportInitialize)accordionControl).EndInit();
+        ((System.ComponentModel.ISupportInitialize)fluentDesignFormControl).EndInit();
         ResumeLayout(false);
         PerformLayout();
     }
 
     #endregion
 
-    private DevExpress.XtraBars.Ribbon.RibbonControl ribbonControl;
-    private DevExpress.XtraBars.BarButtonItem btnMusteriler;
-    private DevExpress.XtraBars.BarButtonItem btnAraclar;
-    private DevExpress.XtraBars.BarButtonItem btnServisKayitlari;
-    private DevExpress.XtraBars.BarButtonItem btnParcalar;
-    private DevExpress.XtraBars.BarButtonItem btnPersonel;
-    private DevExpress.XtraBars.Ribbon.RibbonPage ribbonPageServis;
-    private DevExpress.XtraBars.Ribbon.RibbonPageGroup grpKayitlar;
-    private DevExpress.XtraBars.Ribbon.RibbonPageGroup grpStokPersonel;
-    private DevExpress.XtraTabbedMdi.XtraTabbedMdiManager tabbedMdiManager;
+    private DevExpress.XtraBars.FluentDesignSystem.FluentDesignFormContainer fluentDesignFormContainer;
+    private DevExpress.XtraBars.Navigation.AccordionControl accordionControl;
+    private DevExpress.XtraBars.Navigation.AccordionControlElement elmAnaSayfa;
+    private DevExpress.XtraBars.Navigation.AccordionControlElement elmServis;
+    private DevExpress.XtraBars.Navigation.AccordionControlElement elmMusteriler;
+    private DevExpress.XtraBars.Navigation.AccordionControlElement elmAraclar;
+    private DevExpress.XtraBars.Navigation.AccordionControlElement elmParcalar;
+    private DevExpress.XtraBars.Navigation.AccordionControlElement elmPersonel;
+    private DevExpress.XtraBars.FluentDesignSystem.FluentDesignFormControl fluentDesignFormControl;
+    private DevExpress.XtraBars.SkinPaletteDropDownButtonItem skinPaletteItem;
 }

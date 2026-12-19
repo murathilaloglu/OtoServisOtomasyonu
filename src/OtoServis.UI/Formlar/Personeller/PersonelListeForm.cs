@@ -10,11 +10,13 @@ namespace OtoServis.UI.Formlar.Personeller;
 /// Usta ve danışmanlar aynı listede görünür. "Unvan" kolonu çok biçimliliğin
 /// ekrandaki karşılığıdır: her satır kendi sınıfındaki Unvan değerini gösterir.
 /// </summary>
-public partial class PersonelListeForm : XtraForm
+public partial class PersonelListeForm : XtraForm, IYenilenebilir
 {
     public PersonelListeForm()
     {
         InitializeComponent();
+        SayfaStili.ListeSayfasi(this, "Personel", "Ustalar ve servis danışmanları.",
+            panelUst, gridView, btnYeni, btnDuzenle, btnSil, btnYenile);
     }
 
     protected override void OnLoad(EventArgs e)
@@ -92,4 +94,7 @@ public partial class PersonelListeForm : XtraForm
             }, this))
             Yukle();
     }
+
+    /// <summary>Menüden tekrar açıldığında listeyi tazeler.</summary>
+    public void Yenile() => Yukle();
 }

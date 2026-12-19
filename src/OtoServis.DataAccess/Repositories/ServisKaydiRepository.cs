@@ -31,4 +31,11 @@ public class ServisKaydiRepository : Repository<ServisKaydi>, IServisKaydiReposi
     public List<ServisKaydi> AracaGoreGetir(int aracId) =>
         TemelSorgu().Where(s => s.AracId == aracId)
                     .OrderByDescending(s => s.GirisTarihi).ToList();
+
+    public List<ServisKaydi> TeslimEdilenler(DateTime baslangic, DateTime bitis) =>
+        DbSet.Include(s => s.Islemler)
+             .Include(s => s.KullanilanParcalar)
+             .Where(s => s.Durum == ServisDurumu.TeslimEdildi &&
+                         s.TeslimTarihi >= baslangic && s.TeslimTarihi < bitis)
+             .ToList();
 }

@@ -9,4 +9,7 @@ public interface IServisKaydiRepository : IRepository<ServisKaydi>
     ServisKaydi? GetirDetayli(int id);
     List<ServisKaydi> DurumaGoreGetir(ServisDurumu durum);
     List<ServisKaydi> AracaGoreGetir(int aracId);
+
+    /// <summary>Verilen tarih aralığında teslim edilen kayıtlar (tutar hesabı için işlem ve parçalarıyla).</summary>
+    List<ServisKaydi> TeslimEdilenler(DateTime baslangic, DateTime bitis);
 }

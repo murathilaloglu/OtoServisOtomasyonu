@@ -6,11 +6,13 @@ using OtoServis.UI.Altyapi;
 
 namespace OtoServis.UI.Formlar.Araclar;
 
-public partial class AracListeForm : XtraForm
+public partial class AracListeForm : XtraForm, IYenilenebilir
 {
     public AracListeForm()
     {
         InitializeComponent();
+        SayfaStili.ListeSayfasi(this, "Araçlar", "Servise gelen araçlar ve sahipleri.",
+            panelUst, gridView, btnYeni, btnDuzenle, btnSil, btnYenile);
     }
 
     protected override void OnLoad(EventArgs e)
@@ -89,4 +91,7 @@ public partial class AracListeForm : XtraForm
             }, this))
             Yukle();
     }
+
+    /// <summary>Menüden tekrar açıldığında listeyi tazeler.</summary>
+    public void Yenile() => Yukle();
 }

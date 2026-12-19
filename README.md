@@ -1,4 +1,6 @@
-# Oto Servis Otomasyonu
+<p align="center"><img src="docs/marka/otosis-logo-yatay.png" alt="OtoSis - Oto Servis Sistemi" width="420"></p>
+
+# OtoSis — Oto Servis Sistemi
 
 Yapay zeka destekli oto servis yönetim uygulaması. Nesne Tabanlı Programlama dersi dönem projesi.
 

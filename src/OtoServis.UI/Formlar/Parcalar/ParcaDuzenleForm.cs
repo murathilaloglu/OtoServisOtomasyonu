@@ -12,7 +12,9 @@ public partial class ParcaDuzenleForm : XtraForm
     public ParcaDuzenleForm(Parca? mevcut = null)
     {
         InitializeComponent();
+        SayfaStili.DialogButonlari(btnKaydet, btnIptal);
         _mevcut = mevcut;
+        GridYardimci.OdaktaTumunuSec(spnStok, spnFiyat);
 
         if (_mevcut is null)
         {

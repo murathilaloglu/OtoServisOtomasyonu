@@ -10,6 +10,8 @@
     <Nullable>enable</Nullable>
     <RootNamespace>OtoServis.UI</RootNamespace>
     <AssemblyName>OtoServis</AssemblyName>
+    <!-- OtoSis marka ikonu (exe dosyası ve görev çubuğu) -->
+    <ApplicationIcon>Kaynaklar\otosis.ico</ApplicationIcon>
   </PropertyGroup>
 
   <ItemGroup>
@@ -20,6 +22,8 @@
     </PackageReference>
     <!-- DevExpress WinForms kontrolleri + Visual Studio tasarımcı desteği -->
     <PackageReference Include="DevExpress.Win.Design" Version="26.2.3" />
+    <!-- Ana sayfa grafikleri -->
+    <PackageReference Include="DevExpress.Win.Charts" Version="26.2.3" />
     <!-- Servis fişi raporu (XtraReports) -->
     <PackageReference Include="DevExpress.Win.Reporting" Version="26.2.3" />
     <!-- appsettings dosyalarından ayar okumak için -->
@@ -29,6 +33,11 @@
   <ItemGroup>
     <ProjectReference Include="..\OtoServis.Entities\OtoServis.Entities.csproj" />
     <ProjectReference Include="..\OtoServis.Business\OtoServis.Business.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Logo, uygulamanın içine gömülür; ayrı bir dosya olarak dağıtılmaz -->
+    <EmbeddedResource Include="Kaynaklar\otosis-simge.svg" LogicalName="OtoSis.Logo.svg" />
   </ItemGroup>
 
   <ItemGroup>

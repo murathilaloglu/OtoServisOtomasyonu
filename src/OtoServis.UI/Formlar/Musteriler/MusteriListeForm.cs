@@ -7,11 +7,13 @@ using OtoServis.UI.Altyapi;
 namespace OtoServis.UI.Formlar.Musteriler;
 
 /// <summary>Müşteri listesi: arama, ekleme, düzenleme, silme.</summary>
-public partial class MusteriListeForm : XtraForm
+public partial class MusteriListeForm : XtraForm, IYenilenebilir
 {
     public MusteriListeForm()
     {
         InitializeComponent();
+        SayfaStili.ListeSayfasi(this, "Müşteriler", "Müşteri kayıtlarını görüntüleyin, arayın ve düzenleyin.",
+            panelUst, gridView, btnYeni, btnDuzenle, btnSil, btnYenile);
     }
 
     protected override void OnLoad(EventArgs e)
@@ -105,4 +107,7 @@ public partial class MusteriListeForm : XtraForm
     }
 
     private void btnYenile_Click(object sender, EventArgs e) => Yukle();
+
+    /// <summary>Menüden tekrar açıldığında listeyi tazeler.</summary>
+    public void Yenile() => Yukle();
 }

@@ -8,13 +8,15 @@ using OtoServis.UI.Altyapi;
 
 namespace OtoServis.UI.Formlar.Parcalar;
 
-public partial class ParcaListeForm : XtraForm
+public partial class ParcaListeForm : XtraForm, IYenilenebilir
 {
     private const int KritikStokEsigi = 5;
 
     public ParcaListeForm()
     {
         InitializeComponent();
+        SayfaStili.ListeSayfasi(this, "Parçalar", "Yedek parça stoğu. Kırmızı satırlar kritik stok seviyesindedir.",
+            panelUst, gridView, btnYeni, btnDuzenle, btnSil, btnYenile);
         gridView.RowStyle += gridView_RowStyle;
     }
 
@@ -109,4 +111,7 @@ public partial class ParcaListeForm : XtraForm
             }, this))
             Yukle();
     }
+
+    /// <summary>Menüden tekrar açıldığında listeyi tazeler.</summary>
+    public void Yenile() => Yukle();
 }

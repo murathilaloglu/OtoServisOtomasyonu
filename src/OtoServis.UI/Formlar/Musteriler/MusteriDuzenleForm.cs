@@ -16,6 +16,7 @@ public partial class MusteriDuzenleForm : XtraForm
     public MusteriDuzenleForm(Musteri? mevcut = null)
     {
         InitializeComponent();
+        SayfaStili.DialogButonlari(btnKaydet, btnIptal);
         _mevcut = mevcut;
 
         if (_mevcut is null)

@@ -180,6 +180,11 @@ public class ServisKaydiService : ServisBase<ServisKaydi>
             case ServisDurumu.TeslimEdildi:
                 servis.TeslimTarihi = DateTime.Now;
                 break;
+
+            case ServisDurumu.IptalEdildi:
+                // İptal edilen işte kullanılan parçalar stoğa geri döner
+                StoklariIadeEt(servis);
+                break;
         }
 
         servis.Durum = yeniDurum;
@@ -192,6 +197,22 @@ public class ServisKaydiService : ServisBase<ServisKaydi>
         var servis = Getir(servisId);
         servis.AiOnTeshis = onTeshis;
         GuvenliKaydet();
+    }
+
+    /// <summary>Silinen kaydın parçaları stoğa iade edilir; işlem ve parça satırları Cascade ile silinir.</summary>
+    public override void Sil(int id)
+    {
+        var servis = GetirDetayli(id);
+        SilmedenOnceKontrol(servis);
+        StoklariIadeEt(servis);
+        Repository.Sil(servis);
+        GuvenliKaydet();
+    }
+
+    private static void StoklariIadeEt(ServisKaydi servis)
+    {
+        foreach (var kullanim in servis.KullanilanParcalar)
+            kullanim.Parca.StokMiktari += kullanim.Adet;
     }
 
     private ServisKaydi DegistirilebilirKaydiGetir(int servisId)

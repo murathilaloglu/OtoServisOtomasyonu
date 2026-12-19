@@ -1,47 +1,81 @@
-using DevExpress.XtraBars;
-using DevExpress.XtraBars.Ribbon;
+using DevExpress.XtraBars.FluentDesignSystem;
+using DevExpress.XtraBars.Navigation;
 using OtoServis.UI.Altyapi;
+using OtoServis.UI.Formlar.AnaSayfa;
 using OtoServis.UI.Formlar.Araclar;
 using OtoServis.UI.Formlar.Musteriler;
 using OtoServis.UI.Formlar.Parcalar;
 using OtoServis.UI.Formlar.Personeller;
+using OtoServis.UI.Formlar.Servis;
 
 namespace OtoServis.UI;
 
 /// <summary>
-/// Ana pencere: üstte Ribbon menü, ekranlar sekme (tab) olarak açılır.
+/// Ana pencere (Fluent Design): solda simgeli menü, sağda içerik alanı.
+/// Sayfalar bir kez oluşturulur, sonraki açılışlarda yalnızca öne getirilip yenilenir.
 /// </summary>
-public partial class AnaForm : RibbonForm
+public partial class AnaForm : FluentDesignForm
 {
+    private readonly Dictionary<Type, Form> _sayfalar = new();
+
     public AnaForm()
     {
         InitializeComponent();
+
+        Text = Marka.PencereBasligi;
+        IconOptions.SvgImage = Marka.Logo;
+
+        elmAnaSayfa.ImageOptions.SvgImage = Simgeler.AnaSayfa;
+        elmServis.ImageOptions.SvgImage = Simgeler.Servis;
+        elmMusteriler.ImageOptions.SvgImage = Simgeler.Musteri;
+        elmAraclar.ImageOptions.SvgImage = Simgeler.Arac;
+        elmParcalar.ImageOptions.SvgImage = Simgeler.Parca;
+        elmPersonel.ImageOptions.SvgImage = Simgeler.Personel;
+    }
+
+    protected override void OnLoad(EventArgs e)
+    {
+        base.OnLoad(e);
+        accordionControl.SelectedElement = elmAnaSayfa;
+        SayfaAc<AnaSayfaForm>();
+    }
+
+    protected override void OnFormClosing(FormClosingEventArgs e)
+    {
+        TemaAyari.Kaydet();   // Seçilen tema bir sonraki açılışta hatırlansın
+        base.OnFormClosing(e);
     }
 
     /// <summary>
-    /// Generic metot: istenen form türü zaten açıksa öne getirir, değilse yeni sekmede açar.
-    /// "where TForm : Form, new()" → TForm bir Form olmalı ve parametresiz oluşturulabilmeli.
+    /// Generic metot: istenen sayfayı içerik alanında gösterir.
+    /// İlk seferde oluşturur; sonraki seferlerde öne getirir ve IYenilenebilir ise verisini tazeler.
     /// </summary>
-    private void FormuAc<TForm>() where TForm : Form, new()
+    private void SayfaAc<TSayfa>() where TSayfa : Form, new()
     {
-        var acik = MdiChildren.OfType<TForm>().FirstOrDefault();
-        if (acik is not null)
+        if (_sayfalar.TryGetValue(typeof(TSayfa), out var sayfa) && !sayfa.IsDisposed)
         {
-            acik.Activate();
+            sayfa.BringToFront();
+            if (sayfa is IYenilenebilir yenilenebilir)
+                yenilenebilir.Yenile();
             return;
         }
 
-        var form = new TForm { MdiParent = this };
-        form.Show();
+        sayfa = new TSayfa
+        {
+            TopLevel = false,
+            FormBorderStyle = FormBorderStyle.None,
+            Dock = DockStyle.Fill
+        };
+        _sayfalar[typeof(TSayfa)] = sayfa;
+        fluentDesignFormContainer.Controls.Add(sayfa);
+        sayfa.Show();
+        sayfa.BringToFront();
     }
 
-    private void btnMusteriler_ItemClick(object sender, ItemClickEventArgs e) => FormuAc<MusteriListeForm>();
-
-    private void btnAraclar_ItemClick(object sender, ItemClickEventArgs e) => FormuAc<AracListeForm>();
-    // Servis kayıtları ekranı bir sonraki adımda eklenecek
-    private void btnServisKayitlari_ItemClick(object sender, ItemClickEventArgs e) => Yakinda("Servis Kayıtları");
-    private void btnParcalar_ItemClick(object sender, ItemClickEventArgs e) => FormuAc<ParcaListeForm>();
-    private void btnPersonel_ItemClick(object sender, ItemClickEventArgs e) => FormuAc<PersonelListeForm>();
-
-    private void Yakinda(string ekran) => Ui.Bilgi($"{ekran} ekranı bir sonraki adımda eklenecek.", this);
+    private void elmAnaSayfa_Click(object sender, EventArgs e) => SayfaAc<AnaSayfaForm>();
+    private void elmServis_Click(object sender, EventArgs e) => SayfaAc<ServisKaydiListeForm>();
+    private void elmMusteriler_Click(object sender, EventArgs e) => SayfaAc<MusteriListeForm>();
+    private void elmAraclar_Click(object sender, EventArgs e) => SayfaAc<AracListeForm>();
+    private void elmParcalar_Click(object sender, EventArgs e) => SayfaAc<ParcaListeForm>();
+    private void elmPersonel_Click(object sender, EventArgs e) => SayfaAc<PersonelListeForm>();
 }

@@ -15,6 +15,7 @@ public partial class PersonelDuzenleForm : XtraForm
     public PersonelDuzenleForm(Personel? mevcut = null)
     {
         InitializeComponent();
+        SayfaStili.DialogButonlari(btnKaydet, btnIptal);
         _mevcut = mevcut;
 
         if (_mevcut is null)
