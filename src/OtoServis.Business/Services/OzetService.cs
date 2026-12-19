@@ -10,9 +10,23 @@ public record OzetBilgi(
     int AcikIsEmri,
     int KritikStok,
     decimal BuAyCiro,
+    decimal GecenAyCiro,
     int MusteriSayisi,
+    int BuAyYeniMusteri,
     Dictionary<ServisDurumu, int> DurumDagilimi,
-    List<ServisKaydi> SonKayitlar);
+    List<GunlukCiro> Son7GunCiro,
+    List<Parca> KritikParcalar,
+    List<ServisKaydi> SonKayitlar)
+{
+    /// <summary>Bu ayın cirosunun geçen aya göre yüzde değişimi; geçen ay ciro yoksa null.</summary>
+    public decimal? CiroDegisimYuzdesi =>
+        GecenAyCiro == 0 ? null : Math.Round((BuAyCiro - GecenAyCiro) / GecenAyCiro * 100, 0);
+
+    public int DurumdakiSayi(ServisDurumu durum) => DurumDagilimi.GetValueOrDefault(durum);
+}
+
+/// <summary>Bir günde teslim edilen işlerin toplam tutarı.</summary>
+public record GunlukCiro(DateTime Gun, decimal Tutar);
 
 /// <summary>
 /// Gösterge paneli hesaplamaları. Rakamlar arayüzde değil burada hesaplanır;
@@ -40,10 +54,25 @@ public class OzetService
         var acikDurumlar = new[] { ServisDurumu.Beklemede, ServisDurumu.Islemde, ServisDurumu.Tamamlandi };
         var acikIsEmri = tumKayitlar.Count(k => acikDurumlar.Contains(k.Durum));
 
-        var ayBasi = new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1);
-        var buAyCiro = _servisRepository
-            .TeslimEdilenler(ayBasi, ayBasi.AddMonths(1))
-            .Sum(k => k.GenelToplam);
+        var bugun = DateTime.Today;
+        var ayBasi = new DateTime(bugun.Year, bugun.Month, 1);
+        decimal Ciro(DateTime bas, DateTime bit) =>
+            _servisRepository.TeslimEdilenler(bas, bit).Sum(k => k.GenelToplam);
+
+        // Son 7 gün: teslim edilmeyen günler de 0 ile listede yer alır (grafikte boş gün görünsün)
+        var son7Gun = _servisRepository.TeslimEdilenler(bugun.AddDays(-6), bugun.AddDays(1))
+            .GroupBy(k => k.TeslimTarihi!.Value.Date)
+            .ToDictionary(g => g.Key, g => g.Sum(k => k.GenelToplam));
+        var gunluk = Enumerable.Range(0, 7)
+            .Select(i => bugun.AddDays(i - 6))
+            .Select(g => new GunlukCiro(g, son7Gun.GetValueOrDefault(g)))
+            .ToList();
+
+        var kritikParcalar = _parcaRepository.Bul(p => p.StokMiktari <= KritikStokEsigi)
+            .OrderBy(p => p.StokMiktari)
+            .ToList();
+
+        var musteriler = _musteriRepository.GetirTumu();
 
         var dagilim = tumKayitlar
             .GroupBy(k => k.Durum)
@@ -51,10 +80,14 @@ public class OzetService
 
         return new OzetBilgi(
             AcikIsEmri: acikIsEmri,
-            KritikStok: _parcaRepository.Bul(p => p.StokMiktari <= KritikStokEsigi).Count,
-            BuAyCiro: buAyCiro,
-            MusteriSayisi: _musteriRepository.GetirTumu().Count,
+            KritikStok: kritikParcalar.Count,
+            BuAyCiro: Ciro(ayBasi, ayBasi.AddMonths(1)),
+            GecenAyCiro: Ciro(ayBasi.AddMonths(-1), ayBasi),
+            MusteriSayisi: musteriler.Count,
+            BuAyYeniMusteri: musteriler.Count(m => m.OlusturmaTarihi >= ayBasi),
             DurumDagilimi: dagilim,
+            Son7GunCiro: gunluk,
+            KritikParcalar: kritikParcalar,
             SonKayitlar: tumKayitlar.Take(8).ToList());
     }
 }
