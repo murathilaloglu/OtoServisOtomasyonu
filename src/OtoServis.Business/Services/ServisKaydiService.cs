@@ -191,6 +191,39 @@ public class ServisKaydiService : ServisBase<ServisKaydi>
         GuvenliKaydet();
     }
 
+    /// <summary>
+    /// Müşterinin onayladığı maliyet planı kalemlerini iş emrine ekler.
+    /// Önce tüm kalemler kontrol edilir; bir sorun varsa hiçbiri eklenmez.
+    /// </summary>
+    public int PlaniUygula(int servisId, IEnumerable<Maliyet.MaliyetKalemi> kalemler)
+    {
+        var secilenler = kalemler.Where(k => k.Onaylandi && k.Uygulanabilir).ToList();
+        if (secilenler.Count == 0)
+            throw new IsKuraliException("İş emrine eklenecek onaylı kalem yok.");
+
+        DegistirilebilirKaydiGetir(servisId);   // teslim/iptal edilmiş kayıtta hata fırlatır
+
+        // Aynı parça birden çok satırda olabilir: stok kontrolü parça bazında toplam adetle yapılır
+        var yetersizler = secilenler
+            .Where(k => k.Tur == Maliyet.KalemTuru.Parca)
+            .GroupBy(k => k.ParcaId!.Value)
+            .Select(g => new { Ad = g.First().Aciklama, Stok = _parcaRepository.GetirById(g.Key)?.StokMiktari ?? 0, Istenen = g.Sum(k => k.Miktar) })
+            .Where(x => x.Stok < x.Istenen)
+            .Select(x => $"{x.Ad} (stok: {x.Stok}, istenen: {x.Istenen:0})")
+            .ToList();
+        if (yetersizler.Count > 0)
+            throw new IsKuraliException("Stok yetersiz:\n" + string.Join("\n", yetersizler));
+
+        foreach (var k in secilenler)
+        {
+            if (k.Tur == Maliyet.KalemTuru.Iscilik)
+                IslemEkle(servisId, k.Aciklama, k.Tutar ?? 0);
+            else
+                ParcaEkle(servisId, k.ParcaId!.Value, (int)k.Miktar);
+        }
+        return secilenler.Count;
+    }
+
     /// <summary>Gemini'nin ürettiği ön teşhisi kayda işler.</summary>
     public void AiOnTeshisKaydet(int servisId, string onTeshis)
     {

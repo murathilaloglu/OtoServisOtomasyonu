@@ -1,5 +1,7 @@
 using DevExpress.XtraEditors;
+using OtoServis.Business.Maliyet;
 using OtoServis.Business.Services;
+using OtoServis.Business.YapayZeka;
 using OtoServis.Entities;
 using OtoServis.Entities.Enums;
 using OtoServis.UI.Altyapi;
@@ -284,6 +286,71 @@ public partial class ServisKaydiDetayForm : XtraForm
         return basarili;
     }
 
-    private void btnAiTeshis_Click(object sender, EventArgs e) =>
-        Ui.Bilgi("Gemini ile ön teşhis bir sonraki adımda eklenecek.", this);
+    /// <summary>
+    /// Şikâyet metnini Gemini'ye gönderir, gelen ön teşhisi gösterir ve kayda işler.
+    /// İstek internet üzerinden gittiği için async/await kullanılır: beklerken pencere donmaz.
+    /// </summary>
+    private async void btnAiTeshis_Click(object sender, EventArgs e)
+    {
+        var oncekiMetin = memoAi.Text;
+        btnAiTeshis.Enabled = false;
+        memoAi.Text = "Gemini şikâyeti analiz ediyor, lütfen bekleyin...";
+        UseWaitCursor = true;
+
+        try
+        {
+            TeshisIstegi istek;
+            List<Parca> katalog;
+            string bandBasligi;
+            bool kayitKapali;
+            using (var db = Db.Olustur())
+            {
+                var k = new ServisKaydiService(db).GetirDetayli(_kayitId);
+                katalog = new ParcaService(db).GetirTumu();
+                istek = new TeshisIstegi(k.Arac.Marka, k.Arac.Model, k.Arac.Yil, k.Kilometre, k.SikayetMetni,
+                    katalog.Select(p => new KatalogParca(p.ParcaKodu, p.Ad, p.StokMiktari)).ToList());
+                bandBasligi = $"İş Emri #{k.Id}  •  {k.Arac.Plaka}  •  {k.Arac.Marka} {k.Arac.Model}  •  {k.Arac.Musteri.AdSoyad}";
+                kayitKapali = k.Durum is ServisDurumu.TeslimEdildi or ServisDurumu.IptalEdildi;
+            }
+
+            IAiService ai = Ayarlar.AiServisiOlustur();
+            var sure = System.Diagnostics.Stopwatch.StartNew();
+            var teshis = await ai.OnTeshisUretAsync(istek);
+            sure.Stop();
+
+            // Fiyatlar yapay zekâdan değil, katalogdan ve saatlik ücretten hesaplanır
+            var plan = MaliyetPlani.Olustur(teshis, katalog, Ayarlar.SaatlikIscilikUcreti);
+
+            var kayitMetni =
+                $"[{DateTime.Now:dd.MM.yyyy HH:mm} • Google Gemini • {sure.Elapsed.TotalSeconds:0.0} sn]{Environment.NewLine}" +
+                teshis.Metin() + Environment.NewLine + Environment.NewLine + plan.MetinOlarak();
+
+            if (!IslemYap(s => s.AiOnTeshisKaydet(_kayitId, kayitMetni)))
+            {
+                memoAi.Text = oncekiMetin;
+                return;
+            }
+
+            UseWaitCursor = false;
+            if (plan.Kalemler.Count == 0)
+                return;   // öneri yoksa plan ekranı açılmaz
+
+            using var planFormu = new MaliyetPlaniForm(_kayitId, bandBasligi, plan, kayitKapali);
+            if (planFormu.ShowDialog(this) == DialogResult.OK)
+            {
+                Yukle();                   // eklenen işçilik ve parçalar listelerde görünsün
+                SecimListeleriniYukle();   // stok miktarları değişti
+            }
+        }
+        catch (Exception ex)
+        {
+            memoAi.Text = oncekiMetin;
+            Ui.Calistir(() => throw ex, this);   // ortak hata mesajı akışı
+        }
+        finally
+        {
+            UseWaitCursor = false;
+            btnAiTeshis.Enabled = true;
+        }
+    }
 }

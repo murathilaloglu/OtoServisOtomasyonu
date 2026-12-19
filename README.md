@@ -37,6 +37,9 @@ Bağımlılık yönü: `UI → Business → DataAccess → Entities`
 1. Gereksinimler: Visual Studio 2026 (".NET masaüstü geliştirme" iş yükü), .NET 10 SDK, SQL Server LocalDB, DevExpress WinForms.
 2. Repoyu klonlayın ve `OtoServisOtomasyonu.slnx` dosyasını açın.
 3. `src/OtoServis.UI/appsettings.example.json` dosyasını aynı klasöre `appsettings.Local.json` adıyla kopyalayın; Gemini API anahtarınızı yazın.
+   - Anahtar ücretsiz olarak [Google AI Studio](https://aistudio.google.com/apikey) üzerinden alınır.
+   - `Gemini:Model` boş bırakılırsa `gemini-flash-lite-latest` kullanılır.
+   - `appsettings.Local.json` `.gitignore` içindedir; anahtar depoya gönderilmez.
 4. Veritabanını oluşturun (Package Manager Console, Default project: `OtoServis.DataAccess`):
    ```
    Update-Database

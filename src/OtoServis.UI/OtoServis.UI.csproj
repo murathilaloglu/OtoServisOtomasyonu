@@ -42,7 +42,8 @@
 
   <ItemGroup>
     <!-- Gizli ayarlar (bağlantı dizesi, Gemini API anahtarı) bu dosyada; .gitignore ile repoya girmez -->
-    <None Update="appsettings.Local.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Remove="appsettings.Local.json" />
+    <None Include="appsettings.Local.json" Condition="Exists('appsettings.Local.json')" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>
