@@ -18,6 +18,10 @@
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
     </PackageReference>
+    <!-- DevExpress WinForms kontrolleri + Visual Studio tasarımcı desteği -->
+    <PackageReference Include="DevExpress.Win.Design" Version="26.2.3" />
+    <!-- Servis fişi raporu (XtraReports) -->
+    <PackageReference Include="DevExpress.Win.Reporting" Version="26.2.3" />
     <!-- appsettings dosyalarından ayar okumak için -->
     <PackageReference Include="Microsoft.Extensions.Configuration.Json" Version="10.0.16" />
   </ItemGroup>
