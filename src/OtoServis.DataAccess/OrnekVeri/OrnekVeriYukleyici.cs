@@ -13,7 +13,10 @@ namespace OtoServis.DataAccess.OrnekVeri;
 /// </summary>
 public static class OrnekVeriYukleyici
 {
-    public static int Yukle(OtoServisDbContext db)
+    /// <summary>Tüm örnek veri paketlerini sırayla yükler; daha önce yüklenmiş paketler atlanır.</summary>
+    public static int Yukle(OtoServisDbContext db) => Paket1(db) + Paket2(db);
+
+    private static int Paket1(OtoServisDbContext db)
     {
         if (db.Araclar.Any(a => a.Plaka == "34KLM482"))
             return 0;   // daha önce yüklenmiş
@@ -113,6 +116,159 @@ public static class OrnekVeriYukleyici
 
         return db.SaveChanges();
     }
+
+    /// <summary>
+    /// İkinci paket: yeni parçalar, müşteriler ve son üç aya yayılmış teslimler.
+    /// Raporlar ekranındaki "Geçen Ay" / "Son 3 Ay" seçenekleri ve ana sayfadaki
+    /// "geçen aya göre" karşılaştırması bu verilerle anlam kazanır.
+    /// </summary>
+    private static int Paket2(OtoServisDbContext db)
+    {
+        if (db.Araclar.Any(a => a.Plaka == "16NLF160"))
+            return 0;
+
+        var bugun = DateTime.Today;
+        var ayBasi = new DateTime(bugun.Year, bugun.Month, 1);
+
+        // ---- Personel ----
+        var ayse = db.ServisDanismanlari.OrderBy(d => d.Id).First();
+        var merve = Ekle(db, new ServisDanismani { Ad = "Merve", Soyad = "Kılıç", Telefon = "05372223344", IseBaslamaTarihi = bugun.AddYears(-2) });
+        var ahmet = db.Ustalar.First(u => u.Ad == "Ahmet");
+        var kemal = db.Ustalar.First(u => u.Ad == "Kemal");
+        var oguz = db.Ustalar.First(u => u.Ad == "Oğuz");
+
+        // ---- Yeni parçalar (bazılarının stoğu bilerek az) ----
+        Parca P(string kod, string ad, int stok, decimal fiyat) =>
+            db.Parcalar.FirstOrDefault(p => p.ParcaKodu == kod)
+            ?? Ekle(db, new Parca { ParcaKodu = kod, Ad = ad, StokMiktari = stok, BirimFiyat = fiyat });
+
+        var hidrolik = P("FRN-HDR-011", "Fren Hidroliği DOT4 (1 L)", 18, 450);
+        var antifriz = P("SGT-ANT-012", "Antifriz (3 L)", 14, 520);
+        var yakitFiltre = P("FLT-YKT-013", "Yakıt Filtresi", 9, 650);
+        var amortisor = P("SSP-AMR-014", "Ön Amortisör", 6, 2900);
+        var triger = P("MTR-TRG-015", "Triger Seti", 5, 5400);
+        var silecek = P("GVD-SLC-016", "Silecek Takımı", 20, 480);
+        var ampul = P("ELK-AMP-017", "Far Ampulü H7", 25, 220);
+        var debriyaj = P("SNZ-DBR-018", "Debriyaj Seti", 4, 7800);
+        var klimaGazi = P("KLM-GAZ-019", "Klima Gazı R134a (500 g)", 10, 900);
+        var lastik = P("LST-205-020", "Lastik 205/55 R16", 16, 3100);
+
+        // Mevcut parçalar
+        Parca Mevcut(string kod) => db.Parcalar.First(p => p.ParcaKodu == kod);
+        var onBalata = Mevcut("FRN-BLT-001");
+        var onDisk = Mevcut("FRN-DSK-003");
+        var arkaBalata = Mevcut("FRN-BLT-004");
+        var motorYagi = Mevcut("YAG-MTR-005");
+        var havaFiltre = Mevcut("FLT-HVA-006");
+        var polenFiltre = Mevcut("FLT-PLN-007");
+        var buji = Mevcut("ATS-BJI-009");
+        db.SaveChanges();
+
+        // ---- Müşteri ve araçlar ----
+        var musteriler = new List<(Musteri M, DateTime Kayit)>();
+        Arac Arac(string ad, string soyad, string tel, string plaka, string marka, string model, int yil, int kacGunOnce)
+        {
+            var m = Ekle(db, new Musteri { Ad = ad, Soyad = soyad, Telefon = tel, Eposta = $"{Sade(ad)}.{Sade(soyad)}@ornek.com" });
+            musteriler.Add((m, bugun.AddDays(-kacGunOnce)));
+            return Ekle(db, new Arac { Musteri = m, Plaka = plaka, Marka = marka, Model = model, Yil = yil });
+        }
+
+        var megane = Arac("Deniz", "Şahin", "05301112244", "16NLF160", "Renault", "Megane", 2016, 85);
+        var astra = Arac("Gökhan", "Yurt", "05462223355", "27GY270", "Opel", "Astra", 2015, 78);
+        var civic = Arac("Elif", "Doğan", "05313334466", "06ED606", "Honda", "Civic", 2023, 64);
+        var octavia = Arac("Mert", "Polat", "05424445577", "34MP3434", "Skoda", "Octavia", 2021, 52);
+        var duster = Arac("Burcu", "Tan", "05055556688", "01BT010", "Dacia", "Duster", 2019, 40);
+        var transit = Arac("Okan", "Uçar", "05386667799", "63OU630", "Ford", "Transit", 2018, 33);
+
+        // İlk paketteki araçlar da tekrar müşteri olarak gelir
+        Arac Plaka(string plaka) => db.Araclar.Include(a => a.Musteri).First(a => a.Plaka == plaka);
+        var passat = Plaka("34KLM482");
+        var corolla = Plaka("06BRK906");
+        var egea = Plaka("35SLN350");
+        var i20 = Plaka("23ACE456");
+        var peugeot = Plaka("44HK440");
+        var bmw = Plaka("21CY210");
+
+        // ---- Son 3 aya yayılmış teslim edilmiş işler ----
+        void Teslim(Arac arac, ServisDanismani danisman, Usta usta, int kacGunOnce, double saat, int km, string sikayet,
+                    (string, decimal)[] islemler, (Parca, int)[] parcalar)
+        {
+            var giris = bugun.AddDays(-kacGunOnce).AddHours(9 + kacGunOnce % 5);
+            var kayit = new ServisKaydi
+            {
+                Arac = arac, Danisman = danisman, Usta = usta, Durum = ServisDurumu.TeslimEdildi,
+                GirisTarihi = giris, TeslimTarihi = giris.AddHours(saat), Kilometre = km, SikayetMetni = sikayet
+            };
+            foreach (var (aciklama, ucret) in islemler)
+                kayit.Islemler.Add(new ServisIslem { Aciklama = aciklama, Ucret = ucret });
+            foreach (var (parca, adet) in parcalar)
+            {
+                kayit.KullanilanParcalar.Add(new ServisParca { Parca = parca, Adet = adet, BirimFiyat = parca.BirimFiyat });
+                parca.StokMiktari = Math.Max(0, parca.StokMiktari - adet);
+            }
+            db.ServisKayitlari.Add(kayit);
+        }
+
+        // İki ay önce
+        Teslim(megane, ayse, kemal, 82, 26, 142_300, "Triger kayışı değişim zamanı geldi.",
+            [("Triger seti değişimi", 3500)], [(triger, 1), (antifriz, 1)]);
+        Teslim(astra, merve, ahmet, 75, 8, 168_900, "Debriyaj kaçırıyor, vites geçişleri sert.",
+            [("Debriyaj seti değişimi", 4000)], [(debriyaj, 1), (hidrolik, 1)]);
+        Teslim(passat, ayse, kemal, 70, 5, 91_800, "Kışlık bakım ve antifriz kontrolü.",
+            [("Kış bakımı", 900)], [(antifriz, 1), (silecek, 1)]);
+        Teslim(civic, merve, oguz, 63, 3, 8_400, "Far ampulü yanmıyor, silecekler iz bırakıyor.",
+            [("Ampul ve silecek değişimi", 300)], [(ampul, 2), (silecek, 1)]);
+
+        // Geçen ay
+        Teslim(octavia, ayse, ahmet, 50, 4, 38_200, "Lastikler aşınmış, rot balans gerekiyor.",
+            [("Lastik değişimi ve rot balans", 1600)], [(lastik, 4)]);
+        Teslim(duster, merve, kemal, 44, 6, 76_500, "Periyodik bakım, yakıt filtresi değişecek.",
+            [("Periyodik bakım", 1000)], [(motorYagi, 1), (havaFiltre, 1), (yakitFiltre, 1)]);
+        Teslim(transit, ayse, ahmet, 38, 7, 211_400, "Yük taşırken araç sekiyor, amortisörler zayıf.",
+            [("Ön amortisör değişimi", 2200)], [(amortisor, 2)]);
+        Teslim(bmw, merve, oguz, 34, 3, 82_100, "Klima soğutmuyor.",
+            [("Klima gazı dolumu", 800)], [(klimaGazi, 1), (polenFiltre, 1)]);
+        Teslim(corolla, ayse, ahmet, 30, 4, 39_600, "Fren pedalı süngerimsi.",
+            [("Fren hidroliği değişimi ve hava alma", 700)], [(hidrolik, 1), (arkaBalata, 1)]);
+        Teslim(egea, merve, kemal, 27, 5, 61_200, "Motor tekliyor, bujiler eski.",
+            [("Buji ve ateşleme kontrolü", 600)], [(buji, 1)]);
+
+        // Bu ayın başı (ilk paketteki son 7 günden önce)
+        Teslim(i20, ayse, ahmet, 15, 6, 131_900, "Ön fren balataları bitmiş.",
+            [("Ön balata değişimi", 800)], [(onBalata, 1)]);
+        Teslim(peugeot, merve, oguz, 11, 2, 21_900, "Silecekler ve far ampulü.",
+            [("Silecek ve ampul değişimi", 250)], [(silecek, 1), (ampul, 1)]);
+        Teslim(megane, ayse, ahmet, 9, 8, 145_800, "Frenlemede titreme, diskler eğrilmiş.",
+            [("Ön disk ve balata değişimi", 1500)], [(onDisk, 2), (onBalata, 1)]);
+
+        // Bugün gelen yeni bir iş (beklemede)
+        db.ServisKayitlari.Add(new ServisKaydi
+        {
+            Arac = transit, Danisman = merve, Durum = ServisDurumu.Beklemede,
+            GirisTarihi = bugun.AddHours(10.25), Kilometre = 213_050,
+            SikayetMetni = "Debriyaj pedalı yükseldi, rampada kaçırıyor."
+        });
+
+        var eklenen = db.SaveChanges();
+
+        // Müşteri kayıt tarihleri geçmişe yayılır (SaveChanges yeni kayıtlarda tarihi "şimdi" yaptığı için sonradan güncellenir)
+        foreach (var (m, kayit) in musteriler)
+            m.OlusturmaTarihi = kayit;
+        var ilkPaket = new (string Plaka, int GunOnce)[]
+        {
+            ("34KLM482", 120), ("06BRK906", 110), ("35SLN350", 95), ("23ACE456", 88), ("44HK440", 70), ("21CY210", 58)
+        };
+        foreach (var (plaka, gun) in ilkPaket)
+            Plaka(plaka).Musteri.OlusturmaTarihi = bugun.AddDays(-gun);
+
+        db.SaveChanges();
+        return eklenen;
+    }
+
+    private static string Sade(string metin) =>
+        new string(metin.ToLowerInvariant()
+            .Replace('ş', 's').Replace('ı', 'i').Replace('ğ', 'g').Replace('ü', 'u').Replace('ö', 'o').Replace('ç', 'c')
+            .Where(char.IsLetter).ToArray());
 
     private static T Ekle<T>(OtoServisDbContext db, T varlik) where T : class
     {
