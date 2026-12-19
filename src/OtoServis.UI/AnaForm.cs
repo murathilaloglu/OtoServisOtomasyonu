@@ -31,6 +31,10 @@ public partial class AnaForm : FluentDesignForm
         elmAraclar.ImageOptions.SvgImage = Simgeler.Arac;
         elmParcalar.ImageOptions.SvgImage = Simgeler.Parca;
         elmPersonel.ImageOptions.SvgImage = Simgeler.Personel;
+
+        // Menü simgeleri temaya göre yeniden renklendirilmesin: hepsi marka kırmızısında kalsın
+        foreach (var eleman in new[] { elmAnaSayfa, elmServis, elmMusteriler, elmAraclar, elmParcalar, elmPersonel })
+            eleman.ImageOptions.SvgImageColorizationMode = DevExpress.Utils.SvgImageColorizationMode.None;
     }
 
     protected override void OnLoad(EventArgs e)

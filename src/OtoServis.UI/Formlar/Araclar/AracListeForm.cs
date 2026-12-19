@@ -1,5 +1,6 @@
 using DevExpress.XtraEditors;
 using DevExpress.XtraGrid.Columns;
+using DevExpress.XtraGrid.Views.Base;
 using OtoServis.Business.Services;
 using OtoServis.Entities;
 using OtoServis.UI.Altyapi;
@@ -13,6 +14,7 @@ public partial class AracListeForm : XtraForm, IYenilenebilir
         InitializeComponent();
         SayfaStili.ListeSayfasi(this, "Araçlar", "Servise gelen araçlar ve sahipleri.",
             panelUst, gridView, btnYeni, btnDuzenle, btnSil, btnYenile);
+        gridView.CustomDrawCell += gridView_MarkaRozeti;
     }
 
     protected override void OnLoad(EventArgs e)
@@ -56,6 +58,37 @@ public partial class AracListeForm : XtraForm, IYenilenebilir
         }
 
         gridView.BestFitColumns();
+
+        // Marka rozeti için yer aç
+        var markaKolonu = gridView.Columns.ColumnByFieldName("Marka");
+        if (markaKolonu is not null)
+            markaKolonu.Width += 40;
+    }
+
+    /// <summary>
+    /// Marka hücresinin başına kırmızı bir yuvarlak içinde markanın baş harfini çizer
+    /// (gerçek marka logoları tescilli olduğu için kullanılmaz).
+    /// </summary>
+    private void gridView_MarkaRozeti(object sender, RowCellCustomDrawEventArgs e)
+    {
+        if (e.Column.FieldName != "Marka" || e.CellValue is not string marka || marka.Length == 0)
+            return;
+
+        var cap = e.Bounds.Height - 10;
+        var daire = new Rectangle(e.Bounds.X + 6, e.Bounds.Y + (e.Bounds.Height - cap) / 2, cap, cap);
+
+        e.Graphics.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+        using (var firca = new SolidBrush(Marka.Kirmizi))
+            e.Graphics.FillEllipse(firca, daire);
+
+        using (var harfFont = new Font("Segoe UI Semibold", 9f))
+        using (var beyaz = new SolidBrush(Color.White))
+        using (var ortala = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
+            e.Graphics.DrawString(marka[..1].ToUpper(), harfFont, beyaz, daire, ortala);
+
+        var yaziAlani = new Rectangle(daire.Right + 8, e.Bounds.Y, e.Bounds.Width - cap - 14, e.Bounds.Height);
+        e.Appearance.DrawString(e.Cache, marka, yaziAlani);
+        e.Handled = true;
     }
 
     private Arac? SeciliArac => gridView.GetFocusedRow() as Arac;

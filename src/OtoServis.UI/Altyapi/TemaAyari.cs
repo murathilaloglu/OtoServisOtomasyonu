@@ -50,24 +50,26 @@ public static class TemaAyari
         if (skin.CustomSvgPalettes.Any(p => p.Key.Name == KirmiziBeyazPalet))
             return;
 
+        // WXI paletindeki mavi tonların yerine marka kırmızısı tonları
         var degisenRenkler = new Dictionary<string, Color>
         {
-            ["Accent Paint"] = Marka.Kirmizi,           // seçili menü, ana butonlar, odak
-            ["Accent Paint Light"] = Marka.AcikKirmizi, // vurgunun açık tonu (seçili satır vb.)
-            ["Accent Brush"] = Color.White,             // kırmızı zemin üstündeki yazı
-            ["Accent Brush Light"] = Color.White,
-            ["Key Paint"] = Marka.KoyuKirmizi,          // başlık bölgeleri
-            ["Key Brush"] = Color.White
+            ["Primary Background 100"] = Color.FromArgb(255, 205, 210),  // seçili satır / öğe zemini
+            ["Primary Background 0"] = Marka.Kirmizi,                    // ana butonlar, seçili menü çizgisi
+            ["Primary Background -100"] = Marka.KoyuKirmizi,             // üzerine gelince
+            ["Primary Background -200"] = Color.FromArgb(142, 20, 20),   // basılıyken
+            ["Primary Foreground 100"] = Color.White,
+            ["Primary Foreground 25"] = Color.FromArgb(239, 154, 154),
+            ["Secondary Background 0"] = Marka.Kirmizi,
+            ["Secondary Background -100"] = Marka.KoyuKirmizi,
+            ["Secondary Background -200"] = Color.FromArgb(142, 20, 20),
+            ["Secondary Foreground 100"] = Color.White,
+            ["Secondary Foreground 25"] = Color.FromArgb(239, 154, 154),
+            ["Edit Background -100"] = Marka.AcikKirmizi,                // odaklanan kutu / vurgulu satır
+            ["Edit Background -200"] = Color.FromArgb(255, 224, 228),
+            ["Blue"] = Marka.Kirmizi
         };
 
         var temel = skin.SvgPalettes[Skin.DefaultSkinPaletteName];
-        // GEÇİCİ TEŞHİS: palet renk adlarını dosyaya yaz
-        try
-        {
-            File.WriteAllLines(Path.Combine(AppContext.BaseDirectory, "palet-renkleri.txt"),
-                temel.Colors.Select(c => $"{c.Name}\t#{c.Value.R:X2}{c.Value.G:X2}{c.Value.B:X2}"));
-        }
-        catch (Exception) { }
         var palet = new SvgPalette();
         foreach (var renk in temel.Colors)
         {

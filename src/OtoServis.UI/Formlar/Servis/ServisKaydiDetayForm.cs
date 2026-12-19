@@ -14,6 +14,11 @@ public partial class ServisKaydiDetayForm : XtraForm
 {
     private readonly int _kayitId;
 
+    // Kırmızı başlık bandındaki etiketler
+    private LabelControl _bantBaslik = null!;
+    private LabelControl _bantAlt = null!;
+    private LabelControl _durumRozeti = null!;
+
     public ServisKaydiDetayForm(int kayitId)
     {
         InitializeComponent();
@@ -31,7 +36,7 @@ public partial class ServisKaydiDetayForm : XtraForm
         SayfaStili.Buton(btnTamamla, Simgeler.Onayla);
         SayfaStili.Buton(btnTeslimEt, Simgeler.Arac);
         SayfaStili.Buton(btnIptalEt, Simgeler.Vazgec);
-        SayfaStili.AnaButon(btnAiTeshis, Simgeler.YapayZeka);
+        SayfaStili.AnaButon(btnAiTeshis, Simgeler.BeyazYapayZeka);
         btnAiTeshis.Size = new Size(200, 40);
 
         // Satır içi butonlar kutularla aynı yükseklikte ve tasarımdaki genişlikte kalsın
@@ -49,6 +54,29 @@ public partial class ServisKaydiDetayForm : XtraForm
             x += 116;
         }
 
+        // Kırmızı bant araç ve müşteriyi zaten gösteriyor: bilgi kutusu küçülür,
+        // pencere ekrana sığacak şekilde sıkılaştırılır.
+        grpBilgi.Height = 118;
+        lblBilgi.Location = new Point(14, 34);
+        lblBilgi.Size = new Size(940, 78);
+        lblDurum.Visible = false;
+
+        grpIslemler.Top = grpParcalar.Top = 138;
+        grpIslemler.Height = grpParcalar.Height = 240;
+        gridIslemler.Height = gridParcalar.Height = 164;
+
+        grpAkis.Top = grpTutar.Top = 386;
+
+        grpAi.Top = 514;
+        grpAi.Height = 140;
+        memoAi.Height = 96;
+
+        ClientSize = new Size(1000, 666);
+
+        // Esc ile pencere kapansın
+        KeyPreview = true;
+        KeyDown += (_, e) => { if (e.KeyCode == Keys.Escape) Close(); };
+
         SayfaStili.GridStili(viewIslemler);
         SayfaStili.GridStili(viewParcalar);
         viewIslemler.RowHeight = viewParcalar.RowHeight = 28;
@@ -57,8 +85,31 @@ public partial class ServisKaydiDetayForm : XtraForm
     protected override void OnLoad(EventArgs e)
     {
         base.OnLoad(e);
+        BantOlustur();
         SecimListeleriniYukle();
         Yukle();
+    }
+
+    private void BantOlustur()
+    {
+        var bant = SayfaStili.KirmiziBantEkle(this, "İş Emri", "", 70);
+        _bantBaslik = (LabelControl)bant.Controls[0];
+        _bantAlt = (LabelControl)bant.Controls[1];
+
+        // Sağda beyaz zemin üzerinde renkli durum rozeti
+        _durumRozeti = new LabelControl
+        {
+            AutoSizeMode = LabelAutoSizeMode.None,
+            Size = new Size(150, 34),
+            Location = new Point(ClientSize.Width - 150 - 24, 18),
+            Anchor = AnchorStyles.Top | AnchorStyles.Right
+        };
+        _durumRozeti.Appearance.BackColor = Color.White;
+        _durumRozeti.Appearance.Font = new Font("Segoe UI Semibold", 12f);
+        _durumRozeti.Appearance.TextOptions.HAlignment = DevExpress.Utils.HorzAlignment.Center;
+        _durumRozeti.Appearance.TextOptions.VAlignment = DevExpress.Utils.VertAlignment.Center;
+        _durumRozeti.Appearance.Options.UseBackColor = true;
+        bant.Controls.Add(_durumRozeti);
     }
 
     /// <summary>Usta ve parça seçim listelerini doldurur.</summary>
@@ -105,8 +156,7 @@ public partial class ServisKaydiDetayForm : XtraForm
         Text = $"Servis Kaydı #{k.Id} - {k.Arac.Plaka}";
 
         lblBilgi.Text =
-            $"<b>Araç:</b> {k.Arac.Plaka}  ({k.Arac.Marka} {k.Arac.Model}, {k.Arac.Yil})<br>" +
-            $"<b>Müşteri:</b> {k.Arac.Musteri.AdSoyad}  •  {k.Arac.Musteri.Telefon}<br>" +
+            $"<b>Müşteri tel:</b> {k.Arac.Musteri.Telefon}     <b>Model yılı:</b> {k.Arac.Yil}<br>" +
             $"<b>Danışman:</b> {k.Danisman.AdSoyad}     <b>Usta:</b> {k.Usta?.AdSoyad ?? "Atanmadı"}<br>" +
             $"<b>Giriş:</b> {k.GirisTarihi:dd.MM.yyyy HH:mm}     <b>Kilometre:</b> {k.Kilometre:N0}" +
             (k.TeslimTarihi.HasValue ? $"     <b>Teslim:</b> {k.TeslimTarihi:dd.MM.yyyy HH:mm}" : "") + "<br>" +
@@ -114,6 +164,11 @@ public partial class ServisKaydiDetayForm : XtraForm
 
         lblDurum.Text = k.Durum.Metin();
         lblDurum.Appearance.ForeColor = k.Durum.Renk();
+
+        _bantBaslik.Text = $"İş Emri #{k.Id}   •   {k.Arac.Plaka}";
+        _bantAlt.Text = $"{k.Arac.Marka} {k.Arac.Model}  •  {k.Arac.Musteri.AdSoyad}  •  Giriş: {k.GirisTarihi:dd.MM.yyyy HH:mm}";
+        _durumRozeti.Text = k.Durum.Metin();
+        _durumRozeti.Appearance.ForeColor = k.Durum.Renk();
 
         if (k.UstaId.HasValue)
             lkpUsta.EditValue = k.UstaId.Value;

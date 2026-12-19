@@ -1,65 +1,96 @@
 using DevExpress.LookAndFeel;
 using DevExpress.Utils;
-using DevExpress.Utils.Drawing;
 using DevExpress.Utils.Svg;
 using DevExpress.XtraEditors;
+using DevExpress.XtraEditors.Controls;
+using DevExpress.XtraGrid;
 using DevExpress.XtraGrid.Views.Grid;
 
 namespace OtoServis.UI.Altyapi;
 
 /// <summary>
-/// Tüm sayfalara aynı görünümü veren yardımcı. Her form kendi görünümünü tek tek
-/// ayarlamak yerine buradaki metotları çağırır; tasarım değişirse tek yerden değişir.
+/// OtoSis görsel dili: tüm sayfalar aynı başlık, buton, grid ve pencere düzenini
+/// buradan alır. Tasarım değişirse tek yerden değişir.
 /// </summary>
 public static class SayfaStili
 {
-    private static readonly Font BaslikFont = new("Segoe UI Semibold", 18f);
-    private static readonly Font AltBaslikFont = new("Segoe UI", 10f);
+    private static readonly Font BaslikFont = new("Segoe UI Semibold", 20f);
+    private static readonly Font KucukFont = new("Segoe UI", 9.75f);
+    private static readonly Font BantBaslikFont = new("Segoe UI Semibold", 15f);
 
-    /// <summary>Liste sayfası: başlık şeridi, simgeli butonlar ve ferah bir grid.</summary>
+    // ------------------------------------------------------------------
+    //  Liste sayfaları
+    // ------------------------------------------------------------------
+
+    /// <summary>
+    /// Liste sayfası düzeni:
+    ///   OtoSis › Müşteriler          (iz)
+    ///   ▌Müşteriler                  (kırmızı çizgili büyük başlık)
+    ///   açıklama
+    ///   [+ Yeni] [Düzenle] [Sil] [Yenile]
+    ///   ┌ grid (beyaz kart) ┐
+    /// </summary>
     public static void ListeSayfasi(Form form, string baslik, string aciklama, PanelControl butonPaneli,
         GridView view, SimpleButton yeni, SimpleButton duzenle, SimpleButton sil, SimpleButton yenile)
     {
-        BaslikEkle(form, baslik, aciklama);
+        form.Padding = new Padding(24, 0, 24, 20);
 
-        butonPaneli.BorderStyle = DevExpress.XtraEditors.Controls.BorderStyles.NoBorder;
-        butonPaneli.Padding = new Padding(16, 0, 16, 0);
+        butonPaneli.BorderStyle = BorderStyles.NoBorder;
+        butonPaneli.Height = 56;
+        Saydam(butonPaneli);
 
-        AnaButon(yeni, Simgeler.Ekle);
+        AnaButon(yeni, Simgeler.BeyazEkle);
         Buton(duzenle, Simgeler.Duzenle);
         Buton(sil, Simgeler.Sil);
         Buton(yenile, Simgeler.Yenile);
 
-        // Butonlar başlıkla aynı hizadan başlasın
-        var x = 16;
+        var x = 0;
         foreach (var b in new[] { yeni, duzenle, sil, yenile })
         {
-            b.Location = new Point(x, 10);
+            b.Location = new Point(x, 8);
             x += b.Width + 8;
         }
 
+        BaslikEkle(form, baslik, aciklama);
         GridStili(view);
+
+        if (view.GridControl is GridControl grid)
+            grid.LookAndFeel.UseDefaultLookAndFeel = true;
     }
 
-    /// <summary>Sayfanın en üstüne büyük başlık ve kısa açıklama ekler.</summary>
+    /// <summary>Sayfanın en üstüne iz (breadcrumb), kırmızı çizgili başlık ve açıklama ekler.</summary>
     public static void BaslikEkle(Control sayfa, string baslik, string aciklama)
     {
-        var panel = new PanelControl
-        {
-            Dock = DockStyle.Top,
-            Height = 72,
-            BorderStyle = DevExpress.XtraEditors.Controls.BorderStyles.NoBorder
-        };
+        var panel = new PanelControl { Dock = DockStyle.Top, Height = 104, BorderStyle = BorderStyles.NoBorder };
+        Saydam(panel);
 
-        var lblBaslik = new LabelControl { Text = baslik, Location = new Point(16, 10) };
+        var iz = new LabelControl
+        {
+            AllowHtmlString = true,
+            Text = $"{Marka.Ad}  ›  <b>{baslik}</b>",
+            Location = new Point(0, 14)
+        };
+        iz.Appearance.Font = KucukFont;
+        iz.Appearance.ForeColor = DXSkinColors.ForeColors.DisabledText;
+
+        // Başlığın solundaki kırmızı çizgi: marka vurgusu
+        var cizgi = new PanelControl
+        {
+            BorderStyle = BorderStyles.NoBorder,
+            Location = new Point(0, 40),
+            Size = new Size(5, 34)
+        };
+        cizgi.Appearance.BackColor = Marka.Kirmizi;
+        cizgi.Appearance.Options.UseBackColor = true;
+
+        var lblBaslik = new LabelControl { Text = baslik, Location = new Point(16, 36) };
         lblBaslik.Appearance.Font = BaslikFont;
 
-        var lblAciklama = new LabelControl { Text = aciklama, Location = new Point(18, 46) };
-        lblAciklama.Appearance.Font = AltBaslikFont;
+        var lblAciklama = new LabelControl { Text = aciklama, Location = new Point(17, 78) };
+        lblAciklama.Appearance.Font = KucukFont;
         lblAciklama.Appearance.ForeColor = DXSkinColors.ForeColors.DisabledText;
 
-        panel.Controls.Add(lblBaslik);
-        panel.Controls.Add(lblAciklama);
+        panel.Controls.AddRange(new Control[] { iz, cizgi, lblBaslik, lblAciklama });
 
         // Sonradan eklenen Top kontrolü en üste yerleşir
         sayfa.Controls.Add(panel);
@@ -72,41 +103,96 @@ public static class SayfaStili
         view.OptionsView.ShowVerticalLines = DefaultBoolean.False;
         view.OptionsSelection.EnableAppearanceFocusedCell = false;
         view.FocusRectStyle = DrawFocusRectStyle.RowFullFocus;
-        view.RowHeight = 34;
-        view.ColumnPanelRowHeight = 38;
+        view.RowHeight = 36;
+        view.ColumnPanelRowHeight = 40;
         view.Appearance.HeaderPanel.Font = new Font("Segoe UI Semibold", 9.75f);
         view.Appearance.HeaderPanel.Options.UseFont = true;
+        view.Appearance.Row.Font = new Font("Segoe UI", 9.75f);
+        view.Appearance.Row.Options.UseFont = true;
     }
 
-    /// <summary>Sayfanın asıl eylemi: temanın vurgu rengiyle dolu buton.</summary>
-    public static void AnaButon(SimpleButton buton, SvgImage simge)
+    // ------------------------------------------------------------------
+    //  Butonlar
+    // ------------------------------------------------------------------
+
+    /// <summary>Sayfanın asıl eylemi: marka kırmızısıyla dolu buton.</summary>
+    public static void AnaButon(SimpleButton buton, SvgImage beyazSimge)
     {
-        Buton(buton, simge);
+        Buton(buton, beyazSimge);
+        buton.ImageOptions.SvgImageColorizationMode = SvgImageColorizationMode.None;
         buton.Appearance.BackColor = DXSkinColors.FillColors.Primary;
         buton.Appearance.ForeColor = Color.White;
+        buton.Appearance.Font = new Font("Segoe UI Semibold", 9.75f);
         buton.Appearance.Options.UseBackColor = true;
         buton.Appearance.Options.UseForeColor = true;
+        buton.Appearance.Options.UseFont = true;
     }
 
     public static void Buton(SimpleButton buton, SvgImage simge)
     {
         buton.ImageOptions.SvgImage = simge;
         buton.ImageOptions.SvgImageSize = new Size(18, 18);
-        buton.Height = 34;
-        buton.Width = Math.Max(buton.Width, 118);
+        buton.ImageOptions.SvgImageColorizationMode = SvgImageColorizationMode.None;
+        buton.Height = 36;
+        buton.Width = Math.Max(buton.Width, 120);
     }
 
-    /// <summary>Düzenleme pencerelerinin Kaydet / İptal butonları.</summary>
+    // ------------------------------------------------------------------
+    //  Düzenleme pencereleri
+    // ------------------------------------------------------------------
+
+    /// <summary>
+    /// Düzenleme penceresine kırmızı başlık bandı ekler, Kaydet / İptal butonlarını
+    /// stillendirip sağ alta hizalar. Başlık metni pencere açılırken (Load) okunur.
+    /// </summary>
     public static void DialogButonlari(SimpleButton kaydet, SimpleButton iptal)
     {
-        AnaButon(kaydet, Simgeler.Kaydet);
+        AnaButon(kaydet, Simgeler.BeyazKaydet);
         Buton(iptal, Simgeler.Iptal);
-        kaydet.Width = iptal.Width = 110;
-        // İki butonu formun sağ alt köşesine hizala
+        kaydet.Width = iptal.Width = 112;
+
         var form = kaydet.FindForm();
         if (form is null) return;
-        var y = form.ClientSize.Height - 34 - 14;
-        iptal.Location = new Point(form.ClientSize.Width - 110 - 16, y);
-        kaydet.Location = new Point(iptal.Left - 110 - 8, y);
+
+        var y = form.ClientSize.Height - 36 - 14;
+        iptal.Location = new Point(form.ClientSize.Width - 112 - 16, y);
+        kaydet.Location = new Point(iptal.Left - 112 - 8, y);
+
+        form.Load += (_, _) => KirmiziBantEkle(form, form.Text, "Yıldızlı (*) alanların doldurulması zorunludur.");
+    }
+
+    /// <summary>
+    /// Pencerenin üstüne kırmızı bir bant ekler; mevcut kontrolleri bant kadar aşağı kaydırır.
+    /// </summary>
+    public static PanelControl KirmiziBantEkle(Form form, string baslik, string altBaslik, int yukseklik = 64)
+    {
+        form.SuspendLayout();
+        foreach (Control c in form.Controls)
+            if (c.Dock == DockStyle.None) c.Top += yukseklik;
+        form.ClientSize = new Size(form.ClientSize.Width, form.ClientSize.Height + yukseklik);
+
+        var bant = new PanelControl { Dock = DockStyle.Top, Height = yukseklik, BorderStyle = BorderStyles.NoBorder };
+        bant.Appearance.BackColor = Marka.Kirmizi;
+        bant.Appearance.Options.UseBackColor = true;
+
+        var lblBaslik = new LabelControl { Text = baslik, Location = new Point(20, 9) };
+        lblBaslik.Appearance.Font = BantBaslikFont;
+        lblBaslik.Appearance.ForeColor = Color.White;
+
+        var lblAlt = new LabelControl { Text = altBaslik, Location = new Point(21, 38) };
+        lblAlt.Appearance.Font = KucukFont;
+        lblAlt.Appearance.ForeColor = Color.FromArgb(255, 220, 222);
+
+        bant.Controls.Add(lblBaslik);
+        bant.Controls.Add(lblAlt);
+        form.Controls.Add(bant);
+        form.ResumeLayout(true);
+        return bant;
+    }
+
+    private static void Saydam(PanelControl panel)
+    {
+        panel.Appearance.BackColor = Color.Transparent;
+        panel.Appearance.Options.UseBackColor = true;
     }
 }

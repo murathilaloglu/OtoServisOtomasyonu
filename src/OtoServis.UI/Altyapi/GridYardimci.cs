@@ -26,6 +26,11 @@ public static class GridYardimci
             kolon.VisibleIndex = sira++;
         }
         view.BestFitColumns();
+
+        // Tarih kolonları kesilmesin
+        foreach (GridColumn kolon in view.Columns)
+            if (kolon.Visible && (kolon.ColumnType == typeof(DateTime) || kolon.ColumnType == typeof(DateTime?)))
+                kolon.Width = Math.Max(kolon.Width, 140);
     }
 
     public static void ParaBicimi(GridView view, params string[] alanlar)
@@ -77,13 +82,17 @@ public static class GridYardimci
         _ => durum.ToString()
     };
 
+    /// <summary>
+    /// Durum renkleri marka diliyle uyumlu: kırmızı (aktif iş), kehribar (bekleyen),
+    /// koyu gri tonları (biten işler). Yeşil/mavi kullanılmaz.
+    /// </summary>
     public static Color Renk(this ServisDurumu durum) => durum switch
     {
-        ServisDurumu.Beklemede => Color.DarkOrange,
-        ServisDurumu.Islemde => Color.RoyalBlue,
-        ServisDurumu.Tamamlandi => Color.SeaGreen,
-        ServisDurumu.TeslimEdildi => Color.SlateGray,
-        ServisDurumu.IptalEdildi => Color.Firebrick,
+        ServisDurumu.Beklemede => Color.FromArgb(217, 119, 6),     // kehribar
+        ServisDurumu.Islemde => Color.FromArgb(198, 40, 40),       // marka kırmızısı
+        ServisDurumu.Tamamlandi => Color.FromArgb(127, 29, 29),    // bordo
+        ServisDurumu.TeslimEdildi => Color.FromArgb(75, 85, 99),   // koyu gri
+        ServisDurumu.IptalEdildi => Color.FromArgb(156, 163, 175), // açık gri
         _ => Color.Black
     };
 }

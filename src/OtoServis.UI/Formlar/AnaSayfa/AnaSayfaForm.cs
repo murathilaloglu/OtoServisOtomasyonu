@@ -32,7 +32,7 @@ public partial class AnaSayfaForm : XtraForm, IYenilenebilir
         InitializeComponent();
 
         // ---- Düzen: başlık / kartlar / alt bölüm ----
-        var kok = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 2, Padding = new Padding(12, 0, 12, 12) };
+        var kok = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 2, Padding = new Padding(18, 16, 18, 16) };
         kok.RowStyles.Add(new RowStyle(SizeType.Absolute, 130));
         kok.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
 
@@ -40,10 +40,10 @@ public partial class AnaSayfaForm : XtraForm, IYenilenebilir
         for (var i = 0; i < 4; i++)
             kartlar.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 25));
 
-        kartlar.Controls.Add(KartOlustur("Açık İş Emri", Simgeler.IsEmri, Color.RoyalBlue, out _lblAcikIs), 0, 0);
-        kartlar.Controls.Add(KartOlustur("Kritik Stok", Simgeler.Uyari, Color.Firebrick, out _lblKritikStok), 1, 0);
-        kartlar.Controls.Add(KartOlustur("Bu Ay Ciro", Simgeler.Para, Color.SeaGreen, out _lblCiro), 2, 0);
-        kartlar.Controls.Add(KartOlustur("Müşteri", Simgeler.Musteri, Color.DarkOrange, out _lblMusteri), 3, 0);
+        kartlar.Controls.Add(KartOlustur("Açık İş Emri", Simgeler.IsEmri, Marka.Kirmizi, out _lblAcikIs), 0, 0);
+        kartlar.Controls.Add(KartOlustur("Kritik Stok", Simgeler.Uyari, Marka.Kirmizi, out _lblKritikStok), 1, 0);
+        kartlar.Controls.Add(KartOlustur("Bu Ay Ciro", Simgeler.Para, Marka.Kirmizi, out _lblCiro), 2, 0);
+        kartlar.Controls.Add(KartOlustur("Müşteri", Simgeler.Musteri, Marka.Kirmizi, out _lblMusteri), 3, 0);
 
         var alt = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 1 };
         alt.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 42));
@@ -90,47 +90,79 @@ public partial class AnaSayfaForm : XtraForm, IYenilenebilir
         MarkaBasligiEkle();
     }
 
-    /// <summary>Sayfanın üstüne logo, "OtoSis" yazısı ve karşılama satırı ekler.</summary>
+    private LabelControl _lblOzetCumle = null!;
+
+    /// <summary>
+    /// Sayfanın üstüne marka kırmızısında bir karşılama bandı ekler:
+    /// logo, "OtoSis", günün selamı ve kısa bir özet cümlesi.
+    /// </summary>
     private void MarkaBasligiEkle()
     {
-        var panel = new PanelControl
+        var bant = new PanelControl
         {
             Dock = DockStyle.Top,
-            Height = 96,
+            Height = 112,
             BorderStyle = DevExpress.XtraEditors.Controls.BorderStyles.NoBorder
         };
+        bant.Appearance.BackColor = Marka.Kirmizi;
+        bant.Appearance.Options.UseBackColor = true;
 
         var logo = new LabelControl
         {
             AutoSizeMode = LabelAutoSizeMode.None,
-            Size = new Size(64, 64),
-            Location = new Point(18, 16)
+            Size = new Size(72, 72),
+            Location = new Point(28, 20)
         };
         logo.ImageOptions.SvgImage = Marka.Logo;
-        logo.ImageOptions.SvgImageSize = new Size(60, 60);
+        logo.ImageOptions.SvgImageSize = new Size(68, 68);
 
-        // "Oto" temanın yazı rengiyle, "Sis" marka kırmızısıyla
-        var ad = new LabelControl
+        var ad = new LabelControl { Text = Marka.Ad, Location = new Point(112, 16) };
+        ad.Appearance.Font = new Font("Segoe UI Semibold", 26f);
+        ad.Appearance.ForeColor = Color.White;
+
+        var altBaslik = new LabelControl
         {
-            AllowHtmlString = true,
-            Text = $"<b>Oto<color={Marka.Kirmizi.R},{Marka.Kirmizi.G},{Marka.Kirmizi.B}>Sis</color></b>",
-            Location = new Point(94, 12)
+            Text = $"{Marka.AltBaslik.ToUpper(new System.Globalization.CultureInfo("tr-TR"))}",
+            Location = new Point(116, 66)
         };
-        ad.Appearance.Font = new Font("Segoe UI", 26f);
+        altBaslik.Appearance.Font = new Font("Segoe UI Semibold", 9f);
+        altBaslik.Appearance.ForeColor = Color.FromArgb(255, 205, 210);
 
-        var altSatir = new LabelControl
+        // Sağ taraf: günün selamı ve özet
+        var selam = new LabelControl
         {
-            Text = $"{Marka.AltBaslik}  •  {DateTime.Today:dd MMMM yyyy, dddd}",
-            Location = new Point(98, 62)
+            Text = $"{GununSelami()}  •  {DateTime.Today:dd MMMM yyyy, dddd}",
+            Anchor = AnchorStyles.Top | AnchorStyles.Right,
+            AutoSizeMode = LabelAutoSizeMode.None,
+            Size = new Size(520, 30),
+            Location = new Point(bant.Width - 548, 26)
         };
-        altSatir.Appearance.Font = new Font("Segoe UI", 10.5f);
-        altSatir.Appearance.ForeColor = DXSkinColors.ForeColors.DisabledText;
+        selam.Appearance.Font = new Font("Segoe UI Semibold", 13f);
+        selam.Appearance.ForeColor = Color.White;
+        selam.Appearance.TextOptions.HAlignment = HorzAlignment.Far;
 
-        panel.Controls.Add(logo);
-        panel.Controls.Add(ad);
-        panel.Controls.Add(altSatir);
-        Controls.Add(panel);
+        _lblOzetCumle = new LabelControl
+        {
+            Anchor = AnchorStyles.Top | AnchorStyles.Right,
+            AutoSizeMode = LabelAutoSizeMode.None,
+            Size = new Size(520, 24),
+            Location = new Point(bant.Width - 548, 60)
+        };
+        _lblOzetCumle.Appearance.Font = new Font("Segoe UI", 10.5f);
+        _lblOzetCumle.Appearance.ForeColor = Color.FromArgb(255, 220, 222);
+        _lblOzetCumle.Appearance.TextOptions.HAlignment = HorzAlignment.Far;
+
+        bant.Controls.AddRange(new Control[] { logo, ad, altBaslik, selam, _lblOzetCumle });
+        Controls.Add(bant);
     }
+
+    private static string GununSelami() => DateTime.Now.Hour switch
+    {
+        < 6 => "İyi geceler",
+        < 12 => "Günaydın",
+        < 18 => "İyi günler",
+        _ => "İyi akşamlar"
+    };
 
     protected override void OnLoad(EventArgs e)
     {
@@ -152,6 +184,10 @@ public partial class AnaSayfaForm : XtraForm, IYenilenebilir
         _lblKritikStok.Text = ozet.KritikStok.ToString();
         _lblCiro.Text = ozet.BuAyCiro.ToString("c0");
         _lblMusteri.Text = ozet.MusteriSayisi.ToString();
+
+        _lblOzetCumle.Text = ozet.AcikIsEmri == 0
+            ? "Şu an bekleyen iş emri yok."
+            : $"Serviste {ozet.AcikIsEmri} aracın işi devam ediyor.";
 
         GrafigiDoldur(ozet.DurumDagilimi);
 
@@ -213,10 +249,10 @@ public partial class AnaSayfaForm : XtraForm, IYenilenebilir
         };
         lblSimge.ImageOptions.SvgImage = simge;
         lblSimge.ImageOptions.SvgImageSize = new Size(40, 40);
+        lblSimge.ImageOptions.SvgImageColorizationMode = SvgImageColorizationMode.None;
 
         deger = new LabelControl { Text = "-", Location = new Point(84, 14) };
         deger.Appearance.Font = new Font("Segoe UI Semibold", 26f);
-        deger.Appearance.ForeColor = vurgu;
 
         var lblBaslik = new LabelControl { Text = baslik, Location = new Point(88, 70) };
         lblBaslik.Appearance.Font = new Font("Segoe UI", 10.5f);

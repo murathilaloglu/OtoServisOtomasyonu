@@ -14,7 +14,7 @@ public partial class ServisKaydiYeniForm : XtraForm
     {
         InitializeComponent();
         SayfaStili.DialogButonlari(btnKaydet, btnIptal);
-        btnKaydet.ImageOptions.SvgImage = Simgeler.Ileri;
+        btnKaydet.ImageOptions.SvgImage = Simgeler.BeyazIleri;
         GridYardimci.OdaktaTumunuSec(spnKilometre);
         ListeleriYukle();
     }
