@@ -135,3 +135,96 @@ public class SeviyeCubugu : Control
         g.FillPath(firca, yol);
     }
 }
+
+/// <summary>
+/// İş emrinin durum akışını adım adım gösterir: Beklemede → İşlemde → Tamamlandı → Teslim.
+/// Geçilen adımlar kırmızı ve onay işaretli, mevcut adım vurgulu, sonraki adımlar gri çizilir.
+/// </summary>
+public class DurumAdimlari : Control
+{
+    private static readonly (OtoServis.Entities.Enums.ServisDurumu Durum, string Ad)[] Adimlar =
+    [
+        (OtoServis.Entities.Enums.ServisDurumu.Beklemede, "Beklemede"),
+        (OtoServis.Entities.Enums.ServisDurumu.Islemde, "İşlemde"),
+        (OtoServis.Entities.Enums.ServisDurumu.Tamamlandi, "Tamamlandı"),
+        (OtoServis.Entities.Enums.ServisDurumu.TeslimEdildi, "Teslim Edildi")
+    ];
+
+    private static readonly Font NumaraYazisi = new("Segoe UI Semibold", 9f);
+    private static readonly Font AdYazisi = new("Segoe UI", 8.5f);
+    private static readonly Font AktifAdYazisi = new("Segoe UI Semibold", 8.5f);
+    private static readonly Color Gri = Color.FromArgb(209, 213, 219);
+
+    private OtoServis.Entities.Enums.ServisDurumu _durum;
+
+    [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+    public OtoServis.Entities.Enums.ServisDurumu Durum
+    {
+        get => _durum;
+        set { _durum = value; Invalidate(); }
+    }
+
+    public DurumAdimlari()
+    {
+        SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer |
+                 ControlStyles.ResizeRedraw | ControlStyles.UserPaint | ControlStyles.SupportsTransparentBackColor, true);
+        BackColor = Color.Transparent;
+    }
+
+    protected override void OnPaint(PaintEventArgs e)
+    {
+        var g = e.Graphics;
+        g.SmoothingMode = SmoothingMode.AntiAlias;
+
+        var iptal = _durum == OtoServis.Entities.Enums.ServisDurumu.IptalEdildi;
+        var mevcut = iptal ? -1 : Array.FindIndex(Adimlar, a => a.Durum == _durum);
+        var teslim = _durum == OtoServis.Entities.Enums.ServisDurumu.TeslimEdildi;
+
+        const int r = 13, cy = 18, kenar = 34;
+        var aralik = (Width - 2f * kenar) / (Adimlar.Length - 1);
+        float X(int i) => kenar + i * aralik;
+
+        // Adımları birleştiren çizgiler
+        for (var i = 0; i < Adimlar.Length - 1; i++)
+        {
+            using var kalem = new Pen(i < mevcut ? Marka.Kirmizi : Gri, 3);
+            g.DrawLine(kalem, X(i) + r, cy, X(i + 1) - r, cy);
+        }
+
+        using var ortala = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center };
+        for (var i = 0; i < Adimlar.Length; i++)
+        {
+            var daire = new RectangleF(X(i) - r, cy - r, 2 * r, 2 * r);
+            var gecildi = i < mevcut || (teslim && i == mevcut);
+            var aktif = i == mevcut && !teslim;
+
+            if (gecildi)
+            {
+                using var dolgu = new SolidBrush(Marka.Kirmizi);
+                g.FillEllipse(dolgu, daire);
+                using var tik = new Pen(Color.White, 2.4f) { StartCap = LineCap.Round, EndCap = LineCap.Round };
+                g.DrawLines(tik, [new PointF(X(i) - 5, cy), new PointF(X(i) - 1.5f, cy + 4), new PointF(X(i) + 5.5f, cy - 4)]);
+            }
+            else
+            {
+                using var zemin = new SolidBrush(aktif ? Marka.AcikKirmizi : Color.White);
+                using var cerceve = new Pen(aktif ? Marka.Kirmizi : Gri, aktif ? 2.5f : 2f);
+                g.FillEllipse(zemin, daire);
+                g.DrawEllipse(cerceve, daire);
+                using var numara = new SolidBrush(aktif ? Marka.Kirmizi : KartRenkleri.Soluk);
+                g.DrawString((i + 1).ToString(), NumaraYazisi, numara, daire, ortala);
+            }
+
+            var etiket = new RectangleF(X(i) - aralik / 2, cy + r + 4, aralik, 18);
+            using var yazi = new SolidBrush(aktif ? Marka.Kirmizi : gecildi ? KartRenkleri.Koyu : KartRenkleri.Soluk);
+            g.DrawString(Adimlar[i].Ad, aktif ? AktifAdYazisi : AdYazisi, yazi, etiket, ortala);
+        }
+
+        if (iptal)
+        {
+            using var kirmizi = new SolidBrush(Marka.Kirmizi);
+            g.DrawString("✕  Bu iş emri iptal edildi", AktifAdYazisi, kirmizi,
+                new RectangleF(0, cy + r + 24, Width, 18), ortala);
+        }
+    }
+}

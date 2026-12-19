@@ -20,6 +20,11 @@ public partial class ServisKaydiDetayForm : XtraForm
 
     private readonly int _kayitId;
 
+    // Servis bilgileri kartı: küçük bilgi kutucukları ve durum adımları
+    private readonly Dictionary<string, LabelControl> _bilgi = new();
+    private readonly DurumAdimlari _adimlar = new() { Location = new Point(636, 16), Size = new Size(326, 84) };
+    private LabelControl _lblSikayet = null!;
+
     // Kırmızı başlık bandındaki etiketler
     private LabelControl _bantBaslik = null!;
     private LabelControl _bantAlt = null!;
@@ -42,7 +47,7 @@ public partial class ServisKaydiDetayForm : XtraForm
     private void GorunumuAyarla()
     {
         // Kart görünümü: gri sayfa zemini üzerinde beyaz kartlar, başlıklarda marka simgeleri
-        Appearance.BackColor = KartRenkleri.Sayfa;
+        Appearance.BackColor = Color.FromArgb(241, 243, 246);   // gri zemin: beyaz kartlar öne çıksın
         Appearance.Options.UseBackColor = true;
         foreach (var (grup, simge) in new (GroupControl, DevExpress.Utils.Svg.SvgImage)[]
                  {
@@ -51,6 +56,8 @@ public partial class ServisKaydiDetayForm : XtraForm
                  })
         {
             grup.GroupStyle = DevExpress.Utils.GroupStyle.Card;
+            grup.Appearance.BackColor = KartRenkleri.Zemin;
+            grup.Appearance.Options.UseBackColor = true;
             grup.AppearanceCaption.Font = new Font("Segoe UI Semibold", 10f);
             grup.AppearanceCaption.ForeColor = KartRenkleri.Koyu;
             grup.AppearanceCaption.Options.UseFont = true;
@@ -77,19 +84,23 @@ public partial class ServisKaydiDetayForm : XtraForm
         btnParcaEkle.Width = 138;
         btnUstaAta.Width = 118;
 
-        // Durum butonları grubun genişliğine eşit dağıtılsın
+        // İş Akışı kartı: usta satırı ve durum butonları üst üste binmesin diye sabit yükseklik ve aralıklarla dizilir
+        lkpUsta.Properties.AutoHeight = false;
+        lkpUsta.SetBounds(56, 36, 290, 26);
+        lblUsta.Location = new Point(12, 40);
+        btnUstaAta.Location = new Point(352, 36);
+
         var x = 10;
         foreach (var b in new[] { btnIslemeAl, btnTamamla, btnTeslimEt, btnIptalEt })
         {
-            b.SetBounds(x, 72, 112, 34);
+            b.SetBounds(x, 74, 110, 30);
             x += 116;
         }
 
         // Kırmızı bant araç ve müşteriyi zaten gösteriyor: bilgi kutusu küçülür,
         // pencere ekrana sığacak şekilde sıkılaştırılır.
         grpBilgi.Height = 118;
-        lblBilgi.Location = new Point(14, 34);
-        lblBilgi.Size = new Size(940, 78);
+        BilgiKartiniKur();
         lblDurum.Visible = false;
 
         grpIslemler.Top = grpParcalar.Top = 138;
@@ -217,6 +228,66 @@ public partial class ServisKaydiDetayForm : XtraForm
         DurumaGoreAyarla(kayit);
     }
 
+    /// <summary>
+    /// Servis bilgilerini düz metin yerine başlık + değer kutucukları olarak dizer;
+    /// sağ tarafa durum adımlarını yerleştirir.
+    /// </summary>
+    private void BilgiKartiniKur()
+    {
+        grpBilgi.ShowCaption = false;
+        lblBilgi.Visible = false;
+        lblDurum.Visible = false;
+
+        var basliklar = new[] { "Müşteri", "Telefon", "Araç", "Kilometre", "Danışman", "Usta", "Giriş", "Teslim" };
+        for (var i = 0; i < basliklar.Length; i++)
+        {
+            var x = 18 + (i % 4) * 152;
+            var y = 10 + (i / 4) * 38;
+
+            var baslik = new LabelControl { Text = basliklar[i].ToUpper(new System.Globalization.CultureInfo("tr-TR")), Location = new Point(x, y) };
+            baslik.Appearance.Font = new Font("Segoe UI Semibold", 7.5f);
+            baslik.Appearance.ForeColor = KartRenkleri.Soluk;
+
+            var deger = new LabelControl
+            {
+                AutoSizeMode = LabelAutoSizeMode.None,
+                Size = new Size(146, 20),
+                Location = new Point(x, y + 14)
+            };
+            deger.Appearance.Font = new Font("Segoe UI Semibold", 9.75f);
+            deger.Appearance.ForeColor = KartRenkleri.Koyu;
+            deger.Appearance.TextOptions.Trimming = DevExpress.Utils.Trimming.EllipsisCharacter;
+
+            _bilgi[basliklar[i]] = deger;
+            grpBilgi.Controls.AddRange(new Control[] { baslik, deger });
+        }
+
+        var sikayetBaslik = new LabelControl { Text = "ŞİKÂYET", Location = new Point(18, 90) };
+        sikayetBaslik.Appearance.Font = new Font("Segoe UI Semibold", 7.5f);
+        sikayetBaslik.Appearance.ForeColor = KartRenkleri.Soluk;
+
+        _lblSikayet = new LabelControl
+        {
+            AutoSizeMode = LabelAutoSizeMode.None,
+            Size = new Size(540, 20),
+            Location = new Point(76, 87)
+        };
+        _lblSikayet.Appearance.Font = new Font("Segoe UI", 9.75f);
+        _lblSikayet.Appearance.ForeColor = KartRenkleri.Koyu;
+        _lblSikayet.Appearance.TextOptions.Trimming = DevExpress.Utils.Trimming.EllipsisCharacter;
+
+        // Adımların solunda ince ayırıcı çizgi
+        var ayirici = new PanelControl
+        {
+            BorderStyle = DevExpress.XtraEditors.Controls.BorderStyles.NoBorder,
+            Location = new Point(624, 14), Size = new Size(1, 90)
+        };
+        ayirici.Appearance.BackColor = KartRenkleri.Kenar;
+        ayirici.Appearance.Options.UseBackColor = true;
+
+        grpBilgi.Controls.AddRange(new Control[] { sikayetBaslik, _lblSikayet, ayirici, _adimlar });
+    }
+
     private void BilgileriGoster(ServisKaydi k)
     {
         Text = $"Servis Kaydı #{k.Id} - {k.Arac.Plaka}";
@@ -227,6 +298,18 @@ public partial class ServisKaydiDetayForm : XtraForm
             $"<b>Giriş:</b> {k.GirisTarihi:dd.MM.yyyy HH:mm}     <b>Kilometre:</b> {k.Kilometre:N0}" +
             (k.TeslimTarihi.HasValue ? $"     <b>Teslim:</b> {k.TeslimTarihi:dd.MM.yyyy HH:mm}" : "") + "<br>" +
             $"<b>Şikâyet:</b> {k.SikayetMetni}";
+
+        _bilgi["Müşteri"].Text = k.Arac.Musteri.AdSoyad;
+        _bilgi["Telefon"].Text = k.Arac.Musteri.Telefon;
+        _bilgi["Araç"].Text = $"{k.Arac.Marka} {k.Arac.Model} ({k.Arac.Yil})";
+        _bilgi["Kilometre"].Text = $"{k.Kilometre:N0} km";
+        _bilgi["Danışman"].Text = k.Danisman.AdSoyad;
+        _bilgi["Usta"].Text = k.Usta?.AdSoyad ?? "Atanmadı";
+        _bilgi["Giriş"].Text = $"{k.GirisTarihi:dd.MM.yyyy HH:mm}";
+        _bilgi["Teslim"].Text = k.TeslimTarihi?.ToString("dd.MM.yyyy HH:mm") ?? "—";
+        _lblSikayet.Text = k.SikayetMetni;
+        _lblSikayet.ToolTip = k.SikayetMetni;
+        _adimlar.Durum = k.Durum;
 
         lblDurum.Text = k.Durum.Metin();
         lblDurum.Appearance.ForeColor = k.Durum.Renk();
