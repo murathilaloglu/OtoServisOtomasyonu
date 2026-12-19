@@ -1,7 +1,10 @@
 using DevExpress.XtraBars;
 using DevExpress.XtraBars.Ribbon;
 using OtoServis.UI.Altyapi;
+using OtoServis.UI.Formlar.Araclar;
 using OtoServis.UI.Formlar.Musteriler;
+using OtoServis.UI.Formlar.Parcalar;
+using OtoServis.UI.Formlar.Personeller;
 
 namespace OtoServis.UI;
 
@@ -34,11 +37,11 @@ public partial class AnaForm : RibbonForm
 
     private void btnMusteriler_ItemClick(object sender, ItemClickEventArgs e) => FormuAc<MusteriListeForm>();
 
-    // Aşağıdaki ekranlar sonraki adımlarda eklenecek
-    private void btnAraclar_ItemClick(object sender, ItemClickEventArgs e) => Yakinda("Araçlar");
+    private void btnAraclar_ItemClick(object sender, ItemClickEventArgs e) => FormuAc<AracListeForm>();
+    // Servis kayıtları ekranı bir sonraki adımda eklenecek
     private void btnServisKayitlari_ItemClick(object sender, ItemClickEventArgs e) => Yakinda("Servis Kayıtları");
-    private void btnParcalar_ItemClick(object sender, ItemClickEventArgs e) => Yakinda("Parçalar");
-    private void btnPersonel_ItemClick(object sender, ItemClickEventArgs e) => Yakinda("Personel");
+    private void btnParcalar_ItemClick(object sender, ItemClickEventArgs e) => FormuAc<ParcaListeForm>();
+    private void btnPersonel_ItemClick(object sender, ItemClickEventArgs e) => FormuAc<PersonelListeForm>();
 
     private void Yakinda(string ekran) => Ui.Bilgi($"{ekran} ekranı bir sonraki adımda eklenecek.", this);
 }
