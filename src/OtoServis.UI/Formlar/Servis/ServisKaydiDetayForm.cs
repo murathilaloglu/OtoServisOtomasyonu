@@ -112,7 +112,42 @@ public partial class ServisKaydiDetayForm : XtraForm
         _durumRozeti.Appearance.TextOptions.VAlignment = DevExpress.Utils.VertAlignment.Center;
         _durumRozeti.Appearance.Options.UseBackColor = true;
         bant.Controls.Add(_durumRozeti);
+
+        // Rozetin solunda: servis fişini yazdırma / PDF olarak kaydetme
+        var btnFis = new SimpleButton
+        {
+            Text = "Servis Fişi",
+            Size = new Size(150, 34),
+            Location = new Point(_durumRozeti.Left - 150 - 12, 18),
+            Anchor = AnchorStyles.Top | AnchorStyles.Right
+        };
+        btnFis.ImageOptions.SvgImage = Simgeler.Yazdir;
+        btnFis.ImageOptions.SvgImageSize = new Size(18, 18);
+        btnFis.ImageOptions.SvgImageColorizationMode = DevExpress.Utils.SvgImageColorizationMode.None;
+        btnFis.Appearance.BackColor = Color.White;
+        btnFis.Appearance.ForeColor = Marka.Kirmizi;
+        btnFis.Appearance.Font = new Font("Segoe UI Semibold", 9.75f);
+        btnFis.Appearance.Options.UseBackColor = true;
+        btnFis.Appearance.Options.UseForeColor = true;
+        btnFis.Appearance.Options.UseFont = true;
+        btnFis.Click += (_, _) => FisGoster();
+        bant.Controls.Add(btnFis);
     }
+
+    /// <summary>
+    /// Servis fişini yazdırma önizlemesinde açar. Önizlemeden yazdırılabilir
+    /// veya PDF / Excel / resim olarak kaydedilebilir.
+    /// </summary>
+    private void FisGoster() => Ui.Calistir(() =>
+    {
+        ServisKaydi kayit;
+        using (var db = Db.Olustur())
+            kayit = new ServisKaydiService(db).GetirDetayli(_kayitId);
+
+        using var rapor = new Raporlar.ServisFisiRaporu(kayit);
+        using var onizleme = new DevExpress.XtraReports.UI.ReportPrintTool(rapor);
+        onizleme.ShowRibbonPreviewDialog(this, DevExpress.LookAndFeel.UserLookAndFeel.Default);
+    }, this);
 
     /// <summary>Usta ve parça seçim listelerini doldurur.</summary>
     private void SecimListeleriniYukle()
