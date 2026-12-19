@@ -16,7 +16,7 @@ public partial class ServisKaydiListeForm : XtraForm, IYenilenebilir
         SayfaStili.ListeSayfasi(this, "Servis Kayıtları", "Tüm iş emirleri. Detayını açmak için satıra çift tıklayın.",
             panelUst, gridView, btnYeni, btnDuzenle, btnSil, btnYenile);
         gridView.CustomColumnDisplayText += gridView_CustomColumnDisplayText;
-        gridView.RowCellStyle += gridView_RowCellStyle;
+        GridYardimci.DurumRozeti(gridView);
     }
 
     protected override void OnLoad(EventArgs e)
@@ -33,6 +33,8 @@ public partial class ServisKaydiListeForm : XtraForm, IYenilenebilir
             ("Usta.AdSoyad", "Usta"),
             ("Durum", "Durum"),
             ("TeslimTarihi", "Teslim"));
+
+        gridView.Columns.ColumnByFieldName("Durum").MinWidth = 120;
 
         var giris = gridView.Columns.ColumnByFieldName("GirisTarihi");
         if (giris is not null)
@@ -56,17 +58,6 @@ public partial class ServisKaydiListeForm : XtraForm, IYenilenebilir
     {
         if (e.Column.FieldName == "Durum" && e.Value is ServisDurumu durum)
             e.DisplayText = durum.Metin();
-    }
-
-    /// <summary>Durum hücresi duruma göre renklendirilir.</summary>
-    private void gridView_RowCellStyle(object sender, RowCellStyleEventArgs e)
-    {
-        if (e.Column.FieldName != "Durum") return;
-        if (gridView.GetRow(e.RowHandle) is ServisKaydi kayit)
-        {
-            e.Appearance.ForeColor = kayit.Durum.Renk();
-            e.Appearance.FontStyleDelta = FontStyle.Bold;
-        }
     }
 
     private ServisKaydi? SeciliKayit => gridView.GetFocusedRow() as ServisKaydi;

@@ -27,7 +27,6 @@ public partial class AnaSayfaForm : XtraForm, IYenilenebilir
     private static readonly Font BaslikYazisi = new("Segoe UI", 10f);
     private static readonly Font AltYazi = new("Segoe UI", 8.75f);
     private static readonly Font KartBaslikYazisi = new("Segoe UI Semibold", 11.5f);
-    private static readonly Font RozetYazisi = new("Segoe UI Semibold", 8.75f);
 
     // Özet kartları
     private readonly OzetKarti _kartAcikIs, _kartKritik, _kartCiro, _kartMusteri;
@@ -355,29 +354,7 @@ public partial class AnaSayfaForm : XtraForm, IYenilenebilir
         _viewSon.RowHeight = 34;
 
         // Durum sütunu: renkli "hap" (pill) rozet olarak çizilir
-        _viewSon.CustomDrawCell += (_, e) =>
-        {
-            if (e.Column.FieldName != "Durum" || e.CellValue is not ServisDurumu durum) return;
-
-            e.DisplayText = "";   // varsayılan yazı çizilmesin, yalnızca rozet görünsün
-            e.DefaultDraw();      // satır zemini ve seçim rengi
-            var metin = durum.Metin();
-            var boyut = TextRenderer.MeasureText(metin, RozetYazisi);
-            var rozet = new RectangleF(e.Bounds.X + 6, e.Bounds.Y + (e.Bounds.Height - 22) / 2f, boyut.Width + 20, 22);
-
-            var g = e.Cache.Graphics;
-            var eski = g.SmoothingMode;
-            g.SmoothingMode = SmoothingMode.AntiAlias;
-            using (var yol = KartRenkleri.YuvarlakDikdortgen(rozet, 11))
-            using (var zemin = new SolidBrush(Color.FromArgb(28, durum.Renk())))
-                g.FillPath(zemin, yol);
-            g.SmoothingMode = eski;
-
-            using var yazi = new SolidBrush(durum.Renk());
-            using var ortala = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center };
-            g.DrawString(metin, RozetYazisi, yazi, rozet, ortala);
-            e.Handled = true;
-        };
+        GridYardimci.DurumRozeti(_viewSon);
 
         _viewSon.DoubleClick += (_, _) =>
         {

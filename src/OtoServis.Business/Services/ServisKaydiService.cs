@@ -154,6 +154,75 @@ public class ServisKaydiService : ServisBase<ServisKaydi>
         GuvenliKaydet();
     }
 
+    // ---------------- Eklenen kalemleri düzeltme ----------------
+
+    /// <summary>İşçilik kaleminin açıklamasını ve ücretini günceller.</summary>
+    public void IslemGuncelle(int servisId, int islemId, string aciklama, decimal ucret)
+    {
+        var hatalar = new List<string>();
+        Zorunlu(aciklama, "İşlem açıklaması", hatalar);
+        if (ucret < 0) hatalar.Add("İşçilik ücreti negatif olamaz.");
+        if (hatalar.Count > 0) throw new DogrulamaException(hatalar);
+
+        var islem = KayittakiIslem(servisId, islemId);
+        islem.Aciklama = aciklama.Trim();
+        islem.Ucret = ucret;
+        GuvenliKaydet();
+    }
+
+    /// <summary>İşçilik kalemini iş emrinden kaldırır.</summary>
+    public void IslemSil(int servisId, int islemId)
+    {
+        _islemRepository.Sil(KayittakiIslem(servisId, islemId));
+        GuvenliKaydet();
+    }
+
+    /// <summary>
+    /// Kullanılan parçanın adedini değiştirir. Fark kadar stoktan düşülür ya da stoğa iade edilir;
+    /// stok değişikliği ve adet tek Kaydet() ile birlikte yazılır.
+    /// </summary>
+    public void ParcaAdetGuncelle(int servisId, int servisParcaId, int yeniAdet)
+    {
+        if (yeniAdet <= 0)
+            throw new DogrulamaException(new[] { "Adet en az 1 olmalıdır. Parçayı tamamen çıkarmak için kaldırın." });
+
+        var kullanim = KayittakiParca(servisId, servisParcaId);
+        var fark = yeniAdet - kullanim.Adet;   // + ise stoktan ek düşüm, - ise iade
+
+        if (fark > 0 && kullanim.Parca.StokMiktari < fark)
+            throw new IsKuraliException($"Yetersiz stok: {kullanim.Parca.Ad} için stokta {kullanim.Parca.StokMiktari} adet var.");
+
+        kullanim.Parca.StokMiktari -= fark;
+        kullanim.Adet = yeniAdet;
+        GuvenliKaydet();
+    }
+
+    /// <summary>Parçayı iş emrinden çıkarır ve adedi kadar stoğa iade eder.</summary>
+    public void ParcaCikar(int servisId, int servisParcaId)
+    {
+        var kullanim = KayittakiParca(servisId, servisParcaId);
+        kullanim.Parca.StokMiktari += kullanim.Adet;
+        _servisParcaRepository.Sil(kullanim);
+        GuvenliKaydet();
+    }
+
+    private ServisIslem KayittakiIslem(int servisId, int islemId)
+    {
+        DegistirilebilirKaydiGetir(servisId);
+        return _islemRepository.Bul(i => i.Id == islemId && i.ServisKaydiId == servisId).FirstOrDefault()
+               ?? throw new KayitBulunamadiException("İşçilik kalemi", islemId);
+    }
+
+    private ServisParca KayittakiParca(int servisId, int servisParcaId)
+    {
+        DegistirilebilirKaydiGetir(servisId);
+        var kullanim = _servisParcaRepository.Bul(sp => sp.Id == servisParcaId && sp.ServisKaydiId == servisId).FirstOrDefault()
+                       ?? throw new KayitBulunamadiException("Parça kalemi", servisParcaId);
+        kullanim.Parca = _parcaRepository.GetirById(kullanim.ParcaId)
+                         ?? throw new KayitBulunamadiException("Parça", kullanim.ParcaId);
+        return kullanim;
+    }
+
     /// <summary>
     /// Durum geçişlerini kurallara bağlar:
     /// Beklemede → İşlemde → Tamamlandı → Teslim Edildi (ve teslimden önce her an İptal).

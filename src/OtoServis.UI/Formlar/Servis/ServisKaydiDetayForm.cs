@@ -14,6 +14,10 @@ namespace OtoServis.UI.Formlar.Servis;
 /// </summary>
 public partial class ServisKaydiDetayForm : XtraForm
 {
+    // Grid satırları: Id ekranda görünmez, düzenle/kaldır işlemlerinde kullanılır
+    private sealed record IslemSatiri(int Id, string Aciklama, decimal Ucret);
+    private sealed record ParcaSatiri(int Id, string ParcaKodu, string Ad, int Adet, decimal BirimFiyat, decimal ToplamTutar, int Stok);
+
     private readonly int _kayitId;
 
     // Kırmızı başlık bandındaki etiketler
@@ -27,6 +31,12 @@ public partial class ServisKaydiDetayForm : XtraForm
         _kayitId = kayitId;
         GridYardimci.OdaktaTumunuSec(spnUcret, spnAdet);
         GorunumuAyarla();
+
+        // Eklenen kalemler: çöp kutusu ile kaldırma, çift tıkla düzenleme
+        GridYardimci.KaldirSutunuHazirla(viewIslemler, satir => IslemKaldir((IslemSatiri)satir));
+        GridYardimci.KaldirSutunuHazirla(viewParcalar, satir => ParcaKaldir((ParcaSatiri)satir));
+        viewIslemler.DoubleClick += (_, _) => { if (viewIslemler.GetFocusedRow() is IslemSatiri i) IslemDuzenle(i); };
+        viewParcalar.DoubleClick += (_, _) => { if (viewParcalar.GetFocusedRow() is ParcaSatiri p) ParcaDuzenle(p); };
     }
 
     private void GorunumuAyarla()
@@ -216,18 +226,20 @@ public partial class ServisKaydiDetayForm : XtraForm
     private void ListeleriGoster(ServisKaydi k)
     {
         gridIslemler.DataSource = k.Islemler
-            .Select(i => new { i.Aciklama, i.Ucret })
+            .Select(i => new IslemSatiri(i.Id, i.Aciklama, i.Ucret))
             .ToList();
         GridYardimci.KolonlariAyarla(viewIslemler, ("Aciklama", "İşlem"), ("Ucret", "Ücret"));
         GridYardimci.ParaBicimi(viewIslemler, "Ucret");
+        GridYardimci.KaldirSutunuGoster(viewIslemler);
 
         gridParcalar.DataSource = k.KullanilanParcalar
-            .Select(sp => new { sp.Parca.ParcaKodu, sp.Parca.Ad, sp.Adet, sp.BirimFiyat, sp.ToplamTutar })
+            .Select(sp => new ParcaSatiri(sp.Id, sp.Parca.ParcaKodu, sp.Parca.Ad, sp.Adet, sp.BirimFiyat, sp.ToplamTutar, sp.Parca.StokMiktari))
             .ToList();
         GridYardimci.KolonlariAyarla(viewParcalar,
             ("ParcaKodu", "Kod"), ("Ad", "Parça"), ("Adet", "Adet"),
             ("BirimFiyat", "Birim Fiyat"), ("ToplamTutar", "Tutar"));
         GridYardimci.ParaBicimi(viewParcalar, "BirimFiyat", "ToplamTutar");
+        GridYardimci.KaldirSutunuGoster(viewParcalar);
     }
 
     private void TutarlariGoster(ServisKaydi k)
@@ -290,6 +302,40 @@ public partial class ServisKaydiDetayForm : XtraForm
             spnAdet.Value = 1;
             SecimListeleriniYukle();   // Stok miktarları değişti
         }
+    }
+
+    private void IslemDuzenle(IslemSatiri satir)
+    {
+        if (!grpIslemler.Enabled) return;   // teslim / iptal edilmiş kayıt
+        var aciklama = satir.Aciklama;
+        var ucret = satir.Ucret;
+        if (KalemDuzenleDialog.Islem(this, ref aciklama, ref ucret))
+            IslemYap(s => s.IslemGuncelle(_kayitId, satir.Id, aciklama, ucret));
+    }
+
+    private void IslemKaldir(IslemSatiri satir)
+    {
+        if (Ui.Onayla($"\"{satir.Aciklama}\" işçiliği kaldırılsın mı?", this))
+            IslemYap(s => s.IslemSil(_kayitId, satir.Id));
+    }
+
+    private void ParcaDuzenle(ParcaSatiri satir)
+    {
+        if (!grpParcalar.Enabled) return;
+        var adet = satir.Adet;
+        if (KalemDuzenleDialog.Adet(this, $"{satir.ParcaKodu} • {satir.Ad}", satir.Stok, ref adet) && adet != satir.Adet)
+        {
+            if (IslemYap(s => s.ParcaAdetGuncelle(_kayitId, satir.Id, adet)))
+                SecimListeleriniYukle();   // stok miktarları değişti
+        }
+    }
+
+    private void ParcaKaldir(ParcaSatiri satir)
+    {
+        if (!Ui.Onayla($"{satir.Ad} ({satir.Adet} adet) iş emrinden çıkarılsın mı?\nParçalar stoğa iade edilecek.", this))
+            return;
+        if (IslemYap(s => s.ParcaCikar(_kayitId, satir.Id)))
+            SecimListeleriniYukle();
     }
 
     private void btnIslemeAl_Click(object sender, EventArgs e) => DurumDegistir(ServisDurumu.Islemde);
