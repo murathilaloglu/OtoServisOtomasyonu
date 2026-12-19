@@ -34,7 +34,7 @@ public class ServisKaydiRepository : Repository<ServisKaydi>, IServisKaydiReposi
 
     public List<ServisKaydi> TeslimEdilenler(DateTime baslangic, DateTime bitis) =>
         DbSet.Include(s => s.Islemler)
-             .Include(s => s.KullanilanParcalar)
+             .Include(s => s.KullanilanParcalar).ThenInclude(sp => sp.Parca)
              .Where(s => s.Durum == ServisDurumu.TeslimEdildi &&
                          s.TeslimTarihi >= baslangic && s.TeslimTarihi < bitis)
              .ToList();

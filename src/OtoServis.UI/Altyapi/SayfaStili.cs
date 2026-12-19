@@ -53,9 +53,71 @@ public static class SayfaStili
 
         BaslikEkle(form, baslik, aciklama);
         GridStili(view);
+        view.BorderStyle = BorderStyles.NoBorder;
+
+        if (form is XtraForm xf)
+        {
+            xf.Appearance.BackColor = KartRenkleri.Sayfa;
+            xf.Appearance.Options.UseBackColor = true;
+        }
 
         if (view.GridControl is GridControl grid)
+        {
             grid.LookAndFeel.UseDefaultLookAndFeel = true;
+            KartIcineAl(grid);
+        }
+
+        KayitSayaciEkle(butonPaneli, view);
+    }
+
+    /// <summary>
+    /// Grid'i yerinden alıp yuvarlak köşeli bir kartın (KartPanel) içine koyar;
+    /// kart, grid'in eski yerini ve yerleşim sırasını devralır.
+    /// </summary>
+    private static void KartIcineAl(Control icerik)
+    {
+        var ebeveyn = icerik.Parent;
+        if (ebeveyn is null) return;
+
+        var sira = ebeveyn.Controls.GetChildIndex(icerik);
+        var kart = new KartPanel { Dock = icerik.Dock, Padding = new Padding(14, 12, 14, 16), Margin = Padding.Empty };
+
+        ebeveyn.SuspendLayout();
+        ebeveyn.Controls.Remove(icerik);
+        kart.Controls.Add(icerik);
+        ebeveyn.Controls.Add(kart);
+        ebeveyn.Controls.SetChildIndex(kart, sira);
+        ebeveyn.ResumeLayout(true);
+    }
+
+    /// <summary>Buton satırının sağında "13 kayıt" / arama yapılınca "3 / 13 kayıt" gösterir.</summary>
+    private static void KayitSayaciEkle(PanelControl butonPaneli, GridView view)
+    {
+        var sayac = new LabelControl
+        {
+            AllowHtmlString = true,
+            AutoSizeMode = LabelAutoSizeMode.None,
+            Size = new Size(220, 24),
+            Location = new Point(butonPaneli.Width - 224, 16),
+            Anchor = AnchorStyles.Top | AnchorStyles.Right
+        };
+        sayac.Appearance.Font = KucukFont;
+        sayac.Appearance.ForeColor = KartRenkleri.Soluk;
+        sayac.Appearance.TextOptions.HAlignment = HorzAlignment.Far;
+        butonPaneli.Controls.Add(sayac);
+
+        void Guncelle()
+        {
+            var gorunen = view.RowCount;
+            var toplam = view.DataRowCount;
+            var tum = view.GridControl?.DataSource is System.Collections.ICollection c ? c.Count : toplam;
+            sayac.Text = gorunen == tum
+                ? $"<b>{tum}</b> kayıt"
+                : $"<b>{gorunen}</b> / {tum} kayıt gösteriliyor";
+        }
+
+        view.RowCountChanged += (_, _) => Guncelle();
+        view.DataSourceChanged += (_, _) => Guncelle();
     }
 
     /// <summary>Sayfanın en üstüne iz (breadcrumb), kırmızı çizgili başlık ve açıklama ekler.</summary>
@@ -99,14 +161,23 @@ public static class SayfaStili
     public static void GridStili(GridView view)
     {
         view.OptionsView.ShowIndicator = false;
-        view.OptionsView.EnableAppearanceEvenRow = true;
+        view.OptionsView.EnableAppearanceEvenRow = false;   // zebra yerine ince yatay çizgiler: daha sade
+        view.OptionsView.ShowHorizontalLines = DefaultBoolean.True;
+
+        // Fare üzerinde gezinirken satır hafif kırmızıyla vurgulanır
+        view.OptionsSelection.EnableAppearanceHotTrackedRow = DefaultBoolean.True;
+        view.Appearance.HotTrackedRow.BackColor = Color.FromArgb(254, 242, 242);
+        view.Appearance.HotTrackedRow.Options.UseBackColor = true;
         view.OptionsView.ShowVerticalLines = DefaultBoolean.False;
         view.OptionsSelection.EnableAppearanceFocusedCell = false;
         view.FocusRectStyle = DrawFocusRectStyle.RowFullFocus;
         view.RowHeight = 36;
         view.ColumnPanelRowHeight = 40;
-        view.Appearance.HeaderPanel.Font = new Font("Segoe UI Semibold", 9.75f);
+        // Başlıklar: küçük, kalın ve gri — veriler öne çıksın
+        view.Appearance.HeaderPanel.Font = new Font("Segoe UI Semibold", 9f);
+        view.Appearance.HeaderPanel.ForeColor = KartRenkleri.Soluk;
         view.Appearance.HeaderPanel.Options.UseFont = true;
+        view.Appearance.HeaderPanel.Options.UseForeColor = true;
         view.Appearance.Row.Font = new Font("Segoe UI", 9.75f);
         view.Appearance.Row.Options.UseFont = true;
     }

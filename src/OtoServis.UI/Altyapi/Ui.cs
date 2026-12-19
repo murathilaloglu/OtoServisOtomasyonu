@@ -27,7 +27,8 @@ public static class Ui
         }
         catch (Exception ex)
         {
-            // Beklenmeyen durum (veritabanı kapalı vb.)
+            // Beklenmeyen durum (veritabanı kapalı vb.): kayda geçir, kullanıcıya göster
+            HataKaydi.Yaz(ex, "İşlem");
             XtraMessageBox.Show(sahip, "Beklenmeyen bir hata oluştu:" + Environment.NewLine + ex.Message,
                 "Hata", MessageBoxButtons.OK, MessageBoxIcon.Error);
         }
