@@ -41,6 +41,25 @@ public partial class ServisKaydiDetayForm : XtraForm
 
     private void GorunumuAyarla()
     {
+        // Kart görünümü: gri sayfa zemini üzerinde beyaz kartlar, başlıklarda marka simgeleri
+        Appearance.BackColor = KartRenkleri.Sayfa;
+        Appearance.Options.UseBackColor = true;
+        foreach (var (grup, simge) in new (GroupControl, DevExpress.Utils.Svg.SvgImage)[]
+                 {
+                     (grpBilgi, Simgeler.IsEmri), (grpIslemler, Simgeler.Servis), (grpParcalar, Simgeler.Parca),
+                     (grpAkis, Simgeler.Personel), (grpTutar, Simgeler.Para), (grpAi, Simgeler.Rapor)
+                 })
+        {
+            grup.GroupStyle = DevExpress.Utils.GroupStyle.Card;
+            grup.AppearanceCaption.Font = new Font("Segoe UI Semibold", 10f);
+            grup.AppearanceCaption.ForeColor = KartRenkleri.Koyu;
+            grup.AppearanceCaption.Options.UseFont = true;
+            grup.AppearanceCaption.Options.UseForeColor = true;
+            grup.CaptionImageOptions.SvgImage = simge;
+            grup.CaptionImageOptions.SvgImageSize = new Size(16, 16);
+            grup.CaptionImageOptions.SvgImageColorizationMode = DevExpress.Utils.SvgImageColorizationMode.None;
+        }
+
         SayfaStili.Buton(btnIslemEkle, Simgeler.Ekle);
         SayfaStili.Buton(btnParcaEkle, Simgeler.Ekle);
         SayfaStili.Buton(btnUstaAta, Simgeler.Personel);
@@ -154,7 +173,7 @@ public partial class ServisKaydiDetayForm : XtraForm
         using (var db = Db.Olustur())
             kayit = new ServisKaydiService(db).GetirDetayli(_kayitId);
 
-        using var rapor = new Raporlar.ServisFisiRaporu(kayit);
+        using var rapor = new OtoServis.UI.Raporlar.ServisFisiRaporu(kayit);
         using var onizleme = new DevExpress.XtraReports.UI.ReportPrintTool(rapor);
         onizleme.ShowRibbonPreviewDialog(this, DevExpress.LookAndFeel.UserLookAndFeel.Default);
     }, this);

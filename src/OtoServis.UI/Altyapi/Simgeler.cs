@@ -32,6 +32,8 @@ public static class Simgeler
     public static SvgImage Para => Kirmizi("""<path fill-rule='evenodd' d='M3 8h26v16H3z M16 11.5a4.5 4.5 0 1 1 0 9a4.5 4.5 0 1 1 0-9z M6 11h3v3H6z M23 18h3v3h-3z'/>""");
     public static SvgImage Yazdir => Kirmizi(
         """<rect x='9' y='3' width='14' height='7' rx='1'/><path fill-rule='evenodd' d='M6 11h20a3 3 0 0 1 3 3v9h-5v-4H8v4H3v-9a3 3 0 0 1 3-3z M23 14a1.5 1.5 0 1 0 0.01 0z'/><path d='M9 21h14v8H9z'/>""");
+    public static SvgImage Rapor => Kirmizi(
+        """<rect x='5' y='16' width='5' height='11' rx='1'/><rect x='13.5' y='9' width='5' height='18' rx='1'/><rect x='22' y='4' width='5' height='23' rx='1'/><rect x='3' y='28' width='26' height='2' rx='1'/>""");
     public static SvgImage Ekle => Kirmizi(ArtiSekli);
     public static SvgImage Kaydet => Kirmizi(KaydetSekli);
     public static SvgImage Iptal => Vazgec;

@@ -6,6 +6,7 @@ using OtoServis.UI.Formlar.Araclar;
 using OtoServis.UI.Formlar.Musteriler;
 using OtoServis.UI.Formlar.Parcalar;
 using OtoServis.UI.Formlar.Personeller;
+using OtoServis.UI.Formlar.Raporlar;
 using OtoServis.UI.Formlar.Servis;
 
 namespace OtoServis.UI;
@@ -32,8 +33,14 @@ public partial class AnaForm : FluentDesignForm
         elmParcalar.ImageOptions.SvgImage = Simgeler.Parca;
         elmPersonel.ImageOptions.SvgImage = Simgeler.Personel;
 
+        // Raporlar menüsü kodla eklenir
+        var elmRaporlar = new AccordionControlElement { Text = "Raporlar", Style = ElementStyle.Item };
+        elmRaporlar.ImageOptions.SvgImage = Simgeler.Rapor;
+        elmRaporlar.Click += (_, _) => SayfaAc<RaporlarForm>();
+        accordionControl.Elements.Add(elmRaporlar);
+
         // Menü simgeleri temaya göre yeniden renklendirilmesin: hepsi marka kırmızısında kalsın
-        foreach (var eleman in new[] { elmAnaSayfa, elmServis, elmMusteriler, elmAraclar, elmParcalar, elmPersonel })
+        foreach (var eleman in new[] { elmAnaSayfa, elmServis, elmMusteriler, elmAraclar, elmParcalar, elmPersonel, elmRaporlar })
             eleman.ImageOptions.SvgImageColorizationMode = DevExpress.Utils.SvgImageColorizationMode.None;
     }
 

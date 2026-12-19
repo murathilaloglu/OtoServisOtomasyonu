@@ -23,10 +23,8 @@ namespace OtoServis.UI.Formlar.AnaSayfa;
 /// </summary>
 public partial class AnaSayfaForm : XtraForm, IYenilenebilir
 {
-    private static readonly Font DegerYazisi = new("Segoe UI Semibold", 22f);
     private static readonly Font BaslikYazisi = new("Segoe UI", 10f);
     private static readonly Font AltYazi = new("Segoe UI", 8.75f);
-    private static readonly Font KartBaslikYazisi = new("Segoe UI Semibold", 11.5f);
 
     // Özet kartları
     private readonly OzetKarti _kartAcikIs, _kartKritik, _kartCiro, _kartMusteri;
@@ -61,7 +59,7 @@ public partial class AnaSayfaForm : XtraForm, IYenilenebilir
         kok.RowStyles.Add(new RowStyle(SizeType.Percent, 50));
 
         // ---- 1. satır: özet kartları ----
-        var kartlar = Satir(4, 25, 25, 25, 25);
+        var kartlar = Pano.Satir(4, 25, 25, 25, 25);
         _kartAcikIs = new OzetKarti("Açık İş Emri", Simgeler.IsEmri);
         _kartKritik = new OzetKarti("Kritik Stok", Simgeler.Uyari);
         _kartCiro = new OzetKarti("Bu Ay Ciro", Simgeler.Para);
@@ -72,17 +70,17 @@ public partial class AnaSayfaForm : XtraForm, IYenilenebilir
         kartlar.Controls.Add(_kartMusteri.Kart, 3, 0);
 
         // ---- 2. satır: ciro grafiği + durum dağılımı ----
-        var grafikler = Satir(2, 60, 40);
+        var grafikler = Pano.Satir(2, 60, 40);
         CiroGrafiginiHazirla();
         DurumGrafiginiHazirla();
-        grafikler.Controls.Add(IcerikKarti("Son 7 Gün Ciro", "Teslim edilen işlerin günlük toplamı", _ciroGrafigi), 0, 0);
-        grafikler.Controls.Add(IcerikKarti("Servis Durumu", "Tüm iş emirlerinin dağılımı", _durumGrafigi), 1, 0);
+        grafikler.Controls.Add(Pano.IcerikKarti("Son 7 Gün Ciro", "Teslim edilen işlerin günlük toplamı", _ciroGrafigi), 0, 0);
+        grafikler.Controls.Add(Pano.IcerikKarti("Servis Durumu", "Tüm iş emirlerinin dağılımı", _durumGrafigi), 1, 0);
 
         // ---- 3. satır: son kayıtlar + kritik stok ----
-        var listeler = Satir(2, 65, 35);
+        var listeler = Pano.Satir(2, 65, 35);
         SonKayitlarGridiniHazirla();
-        listeler.Controls.Add(IcerikKarti("Son Servis Kayıtları", "Detayını açmak için satıra çift tıklayın", _gridSon), 0, 0);
-        listeler.Controls.Add(IcerikKarti("Kritik Stok", $"Stoğu {OzetService.KritikStokEsigi} adet ve altına düşen parçalar", _stokListesi), 1, 0);
+        listeler.Controls.Add(Pano.IcerikKarti("Son Servis Kayıtları", "Detayını açmak için satıra çift tıklayın", _gridSon), 0, 0);
+        listeler.Controls.Add(Pano.IcerikKarti("Kritik Stok", $"Stoğu {OzetService.KritikStokEsigi} adet ve altına düşen parçalar", _stokListesi), 1, 0);
 
         kok.Controls.Add(kartlar, 0, 0);
         kok.Controls.Add(grafikler, 0, 1);
@@ -433,85 +431,5 @@ public partial class AnaSayfaForm : XtraForm, IYenilenebilir
             y += 64;
         }
         _stokListesi.ResumeLayout();
-    }
-
-    // ==================================================================
-    //  Yerleşim yardımcıları
-    // ==================================================================
-
-    private static TableLayoutPanel Satir(int sutun, params float[] yuzdeler)
-    {
-        var satir = new TableLayoutPanel
-        {
-            Dock = DockStyle.Fill, ColumnCount = sutun, RowCount = 1,
-            Margin = Padding.Empty, BackColor = KartRenkleri.Sayfa
-        };
-        foreach (var y in yuzdeler)
-            satir.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, y));
-        return satir;
-    }
-
-    /// <summary>Başlıklı içerik kartı: üstte başlık ve açıklama, altında verilen kontrol.</summary>
-    private static KartPanel IcerikKarti(string baslik, string aciklama, Control icerik)
-    {
-        var kart = new KartPanel { Dock = DockStyle.Fill };
-
-        var ust = new Panel { Dock = DockStyle.Top, Height = 50, BackColor = Color.Transparent };
-        var lblBaslik = new LabelControl { Text = baslik, Location = new Point(0, 0) };
-        lblBaslik.Appearance.Font = KartBaslikYazisi;
-        lblBaslik.Appearance.ForeColor = KartRenkleri.Koyu;
-        var lblAciklama = new LabelControl { Text = aciklama, Location = new Point(1, 24) };
-        lblAciklama.Appearance.Font = AltYazi;
-        lblAciklama.Appearance.ForeColor = KartRenkleri.Soluk;
-        ust.Controls.AddRange(new Control[] { lblBaslik, lblAciklama });
-
-        // Dock sırası: önce Fill, sonra Top eklenir ki başlık üstte yer alsın
-        kart.Controls.Add(icerik);
-        kart.Controls.Add(ust);
-        return kart;
-    }
-
-    /// <summary>Üst sıradaki özet kartı: simge dairesi, büyük değer, başlık ve açıklama satırı.</summary>
-    private sealed class OzetKarti
-    {
-        public KartPanel Kart { get; } = new() { Dock = DockStyle.Fill };
-        private readonly LabelControl _deger;
-        private readonly LabelControl _alt;
-
-        public OzetKarti(string baslik, SvgImage simge)
-        {
-            var daire = new SimgeDairesi { Size = new Size(54, 54), Location = new Point(20, 30) };
-            var lblSimge = new LabelControl
-            {
-                AutoSizeMode = LabelAutoSizeMode.None,
-                Size = new Size(54, 54),
-                Location = Point.Empty
-            };
-            lblSimge.ImageOptions.SvgImage = simge;
-            lblSimge.ImageOptions.SvgImageSize = new Size(28, 28);
-            lblSimge.ImageOptions.SvgImageColorizationMode = SvgImageColorizationMode.None;
-            lblSimge.ImageOptions.Alignment = ContentAlignment.MiddleCenter;
-            daire.Controls.Add(lblSimge);
-
-            _deger = new LabelControl { Text = "-", Location = new Point(90, 14) };
-            _deger.Appearance.Font = DegerYazisi;
-            _deger.Appearance.ForeColor = KartRenkleri.Koyu;
-
-            var lblBaslik = new LabelControl { Text = baslik, Location = new Point(92, 56) };
-            lblBaslik.Appearance.Font = BaslikYazisi;
-            lblBaslik.Appearance.ForeColor = KartRenkleri.Soluk;
-
-            _alt = new LabelControl { Location = new Point(92, 80), AllowHtmlString = true };
-            _alt.Appearance.Font = AltYazi;
-            _alt.Appearance.ForeColor = KartRenkleri.Soluk;
-
-            Kart.Controls.AddRange(new Control[] { daire, _deger, lblBaslik, _alt });
-        }
-
-        public void Goster(string deger, string aciklama)
-        {
-            _deger.Text = deger;
-            _alt.Text = aciklama;
-        }
     }
 }
