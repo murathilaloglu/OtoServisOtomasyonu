@@ -19,11 +19,16 @@ public partial class AnaForm : FluentDesignForm
 {
     private readonly Dictionary<Type, Form> _sayfalar = new();
 
+    /// <summary>Kullanıcı "Çıkış Yap" ile kapattıysa true: program giriş ekranına döner.</summary>
+    public bool CikisYapildi { get; private set; }
+
     public AnaForm()
     {
         InitializeComponent();
 
-        Text = Marka.PencereBasligi;
+        Text = Oturum.Kullanici is null
+            ? Marka.PencereBasligi
+            : $"{Marka.PencereBasligi}   —   {Oturum.Kullanici.GorunenAd} ({Oturum.Kullanici.RolMetni})";
         IconOptions.SvgImage = Marka.Logo;
 
         elmAnaSayfa.ImageOptions.SvgImage = Simgeler.AnaSayfa;
@@ -39,16 +44,41 @@ public partial class AnaForm : FluentDesignForm
         elmRaporlar.Click += (_, _) => SayfaAc<RaporlarForm>();
         accordionControl.Elements.Add(elmRaporlar);
 
+        // Oturumu kapatıp giriş ekranına dönme
+        var elmCikis = new AccordionControlElement { Text = "Çıkış Yap", Style = ElementStyle.Item };
+        elmCikis.ImageOptions.SvgImage = Simgeler.Vazgec;
+        elmCikis.Click += (_, _) =>
+        {
+            if (!Ui.Onayla("Oturum kapatılsın mı?", this)) return;
+            CikisYapildi = true;
+            Close();
+        };
+        accordionControl.Elements.Add(elmCikis);
+
         // Menü simgeleri temaya göre yeniden renklendirilmesin: hepsi marka kırmızısında kalsın
-        foreach (var eleman in new[] { elmAnaSayfa, elmServis, elmMusteriler, elmAraclar, elmParcalar, elmPersonel, elmRaporlar })
+        foreach (var eleman in new[] { elmAnaSayfa, elmServis, elmMusteriler, elmAraclar, elmParcalar, elmPersonel, elmRaporlar, elmCikis })
             eleman.ImageOptions.SvgImageColorizationMode = DevExpress.Utils.SvgImageColorizationMode.None;
+
+        // Rol bazlı menü: personel ve raporlar yalnızca yöneticiye;
+        // usta yalnızca kendi iş emirlerini ve parça listesini görür.
+        elmPersonel.Visible = elmRaporlar.Visible = Oturum.YoneticiMi;
+        if (Oturum.UstaMi)
+            elmAnaSayfa.Visible = elmMusteriler.Visible = elmAraclar.Visible = false;
     }
 
     protected override void OnLoad(EventArgs e)
     {
         base.OnLoad(e);
-        accordionControl.SelectedElement = elmAnaSayfa;
-        SayfaAc<AnaSayfaForm>();
+        if (Oturum.UstaMi)
+        {
+            accordionControl.SelectedElement = elmServis;
+            SayfaAc<ServisKaydiListeForm>();
+        }
+        else
+        {
+            accordionControl.SelectedElement = elmAnaSayfa;
+            SayfaAc<AnaSayfaForm>();
+        }
     }
 
     protected override void OnFormClosing(FormClosingEventArgs e)

@@ -13,8 +13,27 @@ public partial class ServisKaydiListeForm : XtraForm, IYenilenebilir
     public ServisKaydiListeForm()
     {
         InitializeComponent();
-        SayfaStili.ListeSayfasi(this, "Servis Kayıtları", "Tüm iş emirleri. Detayını açmak için satıra çift tıklayın.",
+        SayfaStili.ListeSayfasi(this, "Servis Kayıtları",
+            Oturum.UstaMi ? "İşleme alınmış tüm iş emirleri. Size atananlar kırmızı zeminle vurgulanır."
+                          : "Tüm iş emirleri. Detayını açmak için satıra çift tıklayın.",
             panelUst, gridView, btnYeni, btnDuzenle, btnSil, btnYenile);
+
+        // Usta iş emri açamaz ve silemez; kendisine atanan işler vurgulanır
+        if (Oturum.UstaMi)
+        {
+            gridView.RowStyle += (_, e) =>
+            {
+                if (gridView.GetRow(e.RowHandle) is ServisKaydi k && k.UstaId == Oturum.PersonelId)
+                {
+                    e.Appearance.BackColor = Marka.AcikKirmizi;
+                    e.Appearance.FontStyleDelta = FontStyle.Bold;
+                    e.HighPriority = true;
+                }
+            };
+            btnYeni.Visible = btnSil.Visible = false;
+            btnDuzenle.Left = btnYeni.Left;
+            btnYenile.Left = btnDuzenle.Right + 8;
+        }
         gridView.CustomColumnDisplayText += gridView_CustomColumnDisplayText;
         GridYardimci.DurumRozeti(gridView);
     }
@@ -49,7 +68,11 @@ public partial class ServisKaydiListeForm : XtraForm, IYenilenebilir
         Ui.Calistir(() =>
         {
             using var db = Db.Olustur();
-            gridControl.DataSource = new ServisKaydiService(db).GetirTumu();
+            var kayitlar = new ServisKaydiService(db).GetirTumu();
+            // Usta, henüz işleme alınmamış (Beklemede) kayıtlar dışındaki tüm iş emirlerini görür
+            if (Oturum.UstaMi)
+                kayitlar = kayitlar.Where(k => k.Durum != ServisDurumu.Beklemede).ToList();
+            gridControl.DataSource = kayitlar;
         }, this);
     }
 

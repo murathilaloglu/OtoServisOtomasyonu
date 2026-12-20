@@ -17,7 +17,47 @@ internal static class Program
         WindowsFormsSettings.DefaultFont = new Font("Segoe UI", 9.75f);
 
         OrnekVeriYukleGerekirse();
-        Application.Run(new AnaForm());
+        if (!VarsayilanKullanicilariHazirla())
+            return;
+
+        // Giriş → ana pencere. "Çıkış Yap" seçilirse tekrar giriş ekranına dönülür.
+        while (true)
+        {
+            using (var giris = new Formlar.Giris.GirisForm())
+                if (giris.ShowDialog() != DialogResult.OK)
+                    return;
+
+            using var ana = new AnaForm();
+            Application.Run(ana);
+            if (!ana.CikisYapildi)
+                return;
+
+            Oturum.Kapat();
+        }
+    }
+
+    /// <summary>
+    /// Kullanıcı tablosu boşsa varsayılan kullanıcıları oluşturur.
+    /// Tablo yoksa (veritabanı güncellenmemişse) anlaşılır bir mesaj gösterir.
+    /// </summary>
+    private static bool VarsayilanKullanicilariHazirla()
+    {
+        try
+        {
+            using var db = Db.Olustur();
+            new OtoServis.Business.Services.KullaniciService(db).VarsayilanlariOlustur();
+            return true;
+        }
+        catch (Exception ex)
+        {
+            HataKaydi.Yaz(ex, "Başlangıç");
+            XtraMessageBox.Show(
+                "Veritabanına bağlanılamadı ya da veritabanı güncel değil.\n\n" +
+                "Visual Studio'da Package Manager Console'dan şu komutu çalıştırın:\n" +
+                "Update-Database -Project OtoServis.DataAccess\n\n" + ex.Message,
+                "OtoSis", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            return false;
+        }
     }
 
     /// <summary>

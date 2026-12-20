@@ -368,6 +368,10 @@ public partial class ServisKaydiDetayForm : XtraForm
         btnTamamla.Enabled = k.Durum == ServisDurumu.Islemde;
         btnTeslimEt.Enabled = k.Durum == ServisDurumu.Tamamlandi;
         btnIptalEt.Enabled = !kapali;
+
+        // Usta rolü: kendi işini yürütür; usta ataması, teslim ve iptal danışman/yöneticidedir
+        if (Oturum.UstaMi)
+            lkpUsta.Enabled = btnUstaAta.Enabled = btnTeslimEt.Enabled = btnIptalEt.Enabled = false;
     }
 
     // ---------------- Kullanıcı işlemleri ----------------

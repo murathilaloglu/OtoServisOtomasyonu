@@ -110,7 +110,9 @@ public partial class AnaSayfaForm : XtraForm, IYenilenebilir
             }, this) || ozet is null)
             return;
 
-        _lblSelam.Text = $"{GununSelami()}, hoş geldiniz";
+        _lblSelam.Text = string.IsNullOrEmpty(Oturum.KisaAd)
+            ? $"{GununSelami()}, hoş geldiniz"
+            : $"{GununSelami()}, {Oturum.KisaAd}";
         _lblOzetCumle.Text = $"{DateTime.Today:dd MMMM yyyy, dddd}   •   " + (ozet.AcikIsEmri == 0
             ? "Şu an bekleyen iş emri yok."
             : $"Serviste {ozet.AcikIsEmri} aracın işi devam ediyor.");

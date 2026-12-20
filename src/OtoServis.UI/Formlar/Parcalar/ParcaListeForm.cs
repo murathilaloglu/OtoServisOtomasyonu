@@ -18,6 +18,13 @@ public partial class ParcaListeForm : XtraForm, IYenilenebilir
         SayfaStili.ListeSayfasi(this, "Parçalar", "Yedek parça stoğu. Kırmızı satırlar kritik stok seviyesindedir.",
             panelUst, gridView, btnYeni, btnDuzenle, btnSil, btnYenile);
         gridView.RowStyle += gridView_RowStyle;
+
+        // Usta stoğu görür ama parça ekleyemez, düzenleyemez, silemez
+        if (Oturum.UstaMi)
+        {
+            btnYeni.Visible = btnDuzenle.Visible = btnSil.Visible = false;
+            btnYenile.Left = btnYeni.Left;
+        }
     }
 
     protected override void OnLoad(EventArgs e)
@@ -82,7 +89,7 @@ public partial class ParcaListeForm : XtraForm, IYenilenebilir
 
     private void btnYeni_Click(object sender, EventArgs e) => DuzenlemeEkraniAc(null);
     private void btnDuzenle_Click(object sender, EventArgs e) => SeciliyiDuzenle();
-    private void gridView_DoubleClick(object sender, EventArgs e) => SeciliyiDuzenle();
+    private void gridView_DoubleClick(object sender, EventArgs e) { if (!Oturum.UstaMi) SeciliyiDuzenle(); }
     private void btnYenile_Click(object sender, EventArgs e) => Yukle();
 
     private void SeciliyiDuzenle()

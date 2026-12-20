@@ -71,6 +71,52 @@ namespace OtoServis.DataAccess.Migrations
                     b.ToTable("Araclar", (string)null);
                 });
 
+            modelBuilder.Entity("OtoServis.Entities.Kullanici", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<bool>("AktifMi")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime?>("GuncellemeTarihi")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("KullaniciAdi")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<DateTime>("OlusturmaTarihi")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("PersonelId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Rol")
+                        .HasColumnType("int");
+
+                    b.Property<string>("SifreOzeti")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<DateTime?>("SonGirisTarihi")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("KullaniciAdi")
+                        .IsUnique();
+
+                    b.HasIndex("PersonelId");
+
+                    b.ToTable("Kullanicilar", (string)null);
+                });
+
             modelBuilder.Entity("OtoServis.Entities.Musteri", b =>
                 {
                     b.Property<int>("Id")
@@ -353,6 +399,16 @@ namespace OtoServis.DataAccess.Migrations
                         .IsRequired();
 
                     b.Navigation("Musteri");
+                });
+
+            modelBuilder.Entity("OtoServis.Entities.Kullanici", b =>
+                {
+                    b.HasOne("OtoServis.Entities.Personeller.Personel", "Personel")
+                        .WithMany()
+                        .HasForeignKey("PersonelId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("Personel");
                 });
 
             modelBuilder.Entity("OtoServis.Entities.ServisIslem", b =>

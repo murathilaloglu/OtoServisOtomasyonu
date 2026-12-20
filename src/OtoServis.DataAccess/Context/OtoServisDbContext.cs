@@ -27,6 +27,8 @@ public class OtoServisDbContext : DbContext
     public DbSet<Parca> Parcalar => Set<Parca>();
     public DbSet<ServisParca> ServisParcalari => Set<ServisParca>();
 
+    public DbSet<Kullanici> Kullanicilar => Set<Kullanici>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
