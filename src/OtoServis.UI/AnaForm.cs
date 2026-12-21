@@ -81,12 +81,6 @@ public partial class AnaForm : FluentDesignForm
         }
     }
 
-    protected override void OnFormClosing(FormClosingEventArgs e)
-    {
-        TemaAyari.Kaydet();   // Seçilen tema bir sonraki açılışta hatırlansın
-        base.OnFormClosing(e);
-    }
-
     /// <summary>
     /// Generic metot: istenen sayfayı içerik alanında gösterir.
     /// İlk seferde oluşturur; sonraki seferlerde öne getirir ve IYenilenebilir ise verisini tazeler.

@@ -1,5 +1,3 @@
-using System.IO;
-using System.Text.Json;
 using DevExpress.LookAndFeel;
 using DevExpress.Skins;
 using DevExpress.Utils.Svg;
@@ -7,42 +5,24 @@ using DevExpress.Utils.Svg;
 namespace OtoServis.UI.Altyapi;
 
 /// <summary>
-/// Tema yönetimi: OtoSis'e özel kırmızı-beyaz paleti tanımlar ve
-/// kullanıcının son seçtiği paleti hatırlar.
+/// Tema: WXI temasının üzerine OtoSis'e özel kırmızı-beyaz paleti tanımlar ve uygular.
 /// </summary>
 public static class TemaAyari
 {
     private const string Tema = "WXI";
     public const string KirmiziBeyazPalet = "OtoSis Kırmızı-Beyaz";
 
-    private static readonly string Dosya = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-        "OtoServisOtomasyonu", "tema.json");
-
+    /// <summary>Uygulama yalnızca OtoSis'in kırmızı-beyaz temasıyla çalışır; tema seçimi yoktur.</summary>
     public static void Uygula()
     {
         UserLookAndFeel.Default.SetSkinStyle(SkinStyle.WXI);
         KirmiziBeyazPaletiTanimla();
-
-        string? kayitliPalet = null;
-        try
-        {
-            if (File.Exists(Dosya))
-                kayitliPalet = JsonSerializer.Deserialize<string>(File.ReadAllText(Dosya));
-        }
-        catch (Exception)
-        {
-            // Ayar dosyası bozuksa marka paletiyle devam edilir
-        }
-
-        // İlk açılışta (kayıt yoksa) marka paleti kullanılır
-        UserLookAndFeel.Default.SetSkinStyle(Tema,
-            string.IsNullOrWhiteSpace(kayitliPalet) ? KirmiziBeyazPalet : kayitliPalet);
+        UserLookAndFeel.Default.SetSkinStyle(Tema, KirmiziBeyazPalet);
     }
 
     /// <summary>
     /// WXI temasının varsayılan paletini kopyalar, vurgu renklerini marka kırmızısıyla değiştirir
-    /// ve yeni paleti temaya ekler. Palet, başlık çubuğundaki palet seçicide de görünür.
+    /// ve yeni paleti temaya ekler.
     /// </summary>
     private static void KirmiziBeyazPaletiTanimla()
     {
@@ -78,18 +58,5 @@ public static class TemaAyari
         }
 
         skin.CustomSvgPalettes.Add(new SvgPaletteKey(skin.CustomSvgPalettes.Count, KirmiziBeyazPalet), palet);
-    }
-
-    public static void Kaydet()
-    {
-        try
-        {
-            Directory.CreateDirectory(Path.GetDirectoryName(Dosya)!);
-            File.WriteAllText(Dosya, JsonSerializer.Serialize(UserLookAndFeel.Default.ActiveSvgPaletteName));
-        }
-        catch (Exception)
-        {
-            // Tema kaydedilemezse uygulama çalışmaya devam eder
-        }
     }
 }

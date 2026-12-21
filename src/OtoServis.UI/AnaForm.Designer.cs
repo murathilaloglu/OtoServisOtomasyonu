@@ -26,7 +26,6 @@ partial class AnaForm
         elmParcalar = new DevExpress.XtraBars.Navigation.AccordionControlElement();
         elmPersonel = new DevExpress.XtraBars.Navigation.AccordionControlElement();
         fluentDesignFormControl = new DevExpress.XtraBars.FluentDesignSystem.FluentDesignFormControl();
-        skinPaletteItem = new DevExpress.XtraBars.SkinPaletteDropDownButtonItem();
         ((System.ComponentModel.ISupportInitialize)accordionControl).BeginInit();
         ((System.ComponentModel.ISupportInitialize)fluentDesignFormControl).BeginInit();
         SuspendLayout();
@@ -101,18 +100,11 @@ partial class AnaForm
         // fluentDesignFormControl
         // 
         fluentDesignFormControl.FluentDesignForm = this;
-        fluentDesignFormControl.Items.AddRange(new DevExpress.XtraBars.BarItem[] { skinPaletteItem });
         fluentDesignFormControl.Location = new System.Drawing.Point(0, 0);
         fluentDesignFormControl.Name = "fluentDesignFormControl";
         fluentDesignFormControl.Size = new System.Drawing.Size(1300, 31);
         fluentDesignFormControl.TabIndex = 2;
         fluentDesignFormControl.TabStop = false;
-        fluentDesignFormControl.TitleItemLinks.Add(skinPaletteItem);
-        // 
-        // skinPaletteItem
-        // 
-        skinPaletteItem.Id = 0;
-        skinPaletteItem.Name = "skinPaletteItem";
         // 
         // AnaForm
         // 
@@ -146,5 +138,4 @@ partial class AnaForm
     private DevExpress.XtraBars.Navigation.AccordionControlElement elmParcalar;
     private DevExpress.XtraBars.Navigation.AccordionControlElement elmPersonel;
     private DevExpress.XtraBars.FluentDesignSystem.FluentDesignFormControl fluentDesignFormControl;
-    private DevExpress.XtraBars.SkinPaletteDropDownButtonItem skinPaletteItem;
 }
