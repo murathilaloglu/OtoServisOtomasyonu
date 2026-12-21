@@ -38,6 +38,17 @@ Danışmanın yazdığı şikâyet metninden **Google Gemini** ile arıza ön te
 |---|---|---|
 | <img src="docs/ekran-goruntuleri/07-raporlar.png" width="300"> | <img src="docs/ekran-goruntuleri/06-servis-fisi.png" width="260"> | <img src="docs/ekran-goruntuleri/08-yeni-personel.png" width="200"> |
 
+## Dokümantasyon
+
+- **Proje raporu:** [Word](docs/rapor/OtoSis-NTP-Proje-Raporu.docx) · [PDF](docs/rapor/OtoSis-NTP-Proje-Raporu.pdf)
+- **Diyagramlar:** [Sınıf (varlıklar)](docs/diyagramlar/01-sinif-varliklar.png) · [Sınıf (katmanlar)](docs/diyagramlar/02-sinif-katmanlar.png) · [Kullanım durumu](docs/diyagramlar/03-kullanim-durumu.png) · [Aktivite](docs/diyagramlar/04-aktivite.png) · [Sıralama](docs/diyagramlar/05-sira.png) · [Etkileşim](docs/diyagramlar/06-etkilesim.png) · [GANTT](docs/diyagramlar/07-gantt.png) · [ER](docs/diyagramlar/08-er.png)
+
+## Kurulum paketi (setup.exe)
+
+1. Visual Studio'da `OtoServis.UI` → **Yayımla** → `Kurulum` profili (çıktı: `kurulum/yayin/`, .NET pakete gömülü).
+2. `kurulum/OtoSis.iss` dosyasını [Inno Setup](https://jrsoftware.org/isinfo.php) ile açıp **Build → Compile** (çıktı: `kurulum/cikti/OtoSis-Kurulum-1.0.exe`).
+3. Kurulan uygulama ilk açılışta veritabanını kendiliğinden oluşturur. Gemini API anahtarı kurulum sırasında isteğe bağlı sorulur ve `%AppData%\OtoServisOtomasyonu\appsettings.Local.json` dosyasına yazılır; pakete konmaz.
+
 ## Kullanılan teknolojiler
 
 | Alan | Teknoloji |
@@ -161,12 +172,9 @@ erDiagram
    - Anahtar ücretsiz olarak [Google AI Studio](https://aistudio.google.com/apikey) üzerinden alınır.
    - `Gemini:Model` boş bırakılırsa `gemini-flash-lite-latest` kullanılır.
    - `Servis:SaatlikIscilikUcreti` maliyet planındaki işçilik hesabında kullanılır.
-4. Veritabanını oluşturun: **Araçlar → NuGet Paket Yöneticisi → Paket Yöneticisi Konsolu**, *Default project:* `OtoServis.DataAccess`:
-   ```
-   Update-Database
-   ```
-5. `OtoServis.UI` projesini başlangıç projesi yapıp çalıştırın (F5). İlk açılışta yönetici hesabı ve her personel için giriş hesabı otomatik oluşturulur.
-6. *(İsteğe bağlı)* Örnek veri için çıktı klasörüne (`bin/Debug/net10.0-windows/`) boş bir `ornek-veri.yukle` dosyası koyup uygulamayı başlatın; müşteri, araç, parça ve son üç aya yayılmış iş emirleri eklenir.
+4. `OtoServis.UI` projesini başlangıç projesi yapıp çalıştırın (F5). Veritabanı ilk açılışta otomatik oluşturulur (migration'lar uygulanır); yönetici hesabı ve her personel için giriş hesabı hazırlanır.
+5. *(İsteğe bağlı, elle)* Paket Yöneticisi Konsolu'nda *Default project:* `OtoServis.DataAccess` seçip `Update-Database`.
+6. *(İsteğe bağlı)* Örnek veri için çıktı klasörüne (`bin/Debug/net10.0-windows/`) boş bir `ornek-veri.yukle` dosyası koyup uygulamayı başlatın; veritabanı boşsa müşteri, araç, parça ve son üç aya yayılmış iş emirleri eklenir.
 
 > **Güvenlik:** `appsettings.Local.json` `.gitignore` ile hariç tutulur; API anahtarı ve bağlantı dizesi repoya yüklenmez.
 

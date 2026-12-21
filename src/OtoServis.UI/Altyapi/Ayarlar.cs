@@ -13,6 +13,10 @@ public static class Ayarlar
         new ConfigurationBuilder()
             .SetBasePath(AppContext.BaseDirectory)
             .AddJsonFile("appsettings.Local.json", optional: true)
+            // Kurulumla gelen sürümde ayarlar (ör. Gemini anahtarı) kullanıcı klasöründe tutulur:
+            // %AppData%\OtoServisOtomasyonu\appsettings.Local.json
+            .AddJsonFile(System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
+                         "OtoServisOtomasyonu", "appsettings.Local.json"), optional: true)
             .Build());
 
     /// <summary>Maliyet planında kullanılan saatlik işçilik ücreti (varsayılan 1.000 ₺).</summary>
