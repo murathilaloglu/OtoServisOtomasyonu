@@ -45,7 +45,7 @@ internal static class Program
         try
         {
             using var db = Db.Olustur();
-            new OtoServis.Business.Services.KullaniciService(db).VarsayilanlariOlustur();
+            new OtoServis.Business.Services.KullaniciService(db).HesaplariTamamla();
             return true;
         }
         catch (Exception ex)

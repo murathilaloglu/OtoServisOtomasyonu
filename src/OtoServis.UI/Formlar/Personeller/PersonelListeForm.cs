@@ -26,11 +26,15 @@ public partial class PersonelListeForm : XtraForm, IYenilenebilir
         KolonlariHazirla();
     }
 
+    private Dictionary<int, string> _kullaniciAdlari = [];
+
     private void Yukle()
     {
         Ui.Calistir(() =>
         {
             using var db = Db.Olustur();
+            // Her personelin kendi giriş hesabı var; kullanıcı adları listede gösterilir
+            _kullaniciAdlari = new KullaniciService(db).PersonelKullaniciAdlari();
             gridControl.DataSource = new PersonelService(db).GetirTumu();
         }, this);
     }
@@ -49,6 +53,16 @@ public partial class PersonelListeForm : XtraForm, IYenilenebilir
             ["IseBaslamaTarihi"] = "İşe Başlama",
             ["AktifMi"] = "Aktif"
         };
+
+        var hesapKolonu = gridView.Columns.AddField("KullaniciAdi");
+        hesapKolonu.UnboundDataType = typeof(string);
+        hesapKolonu.OptionsColumn.AllowEdit = false;
+        gridView.CustomUnboundColumnData += (_, e) =>
+        {
+            if (e.Column.FieldName == "KullaniciAdi" && e.IsGetData && e.Row is Personel p)
+                e.Value = _kullaniciAdlari.TryGetValue(p.Id, out var ad) ? ad : "—";
+        };
+        gorunenler["KullaniciAdi"] = "Kullanıcı Adı";
 
         var sira = 0;
         foreach (var (alan, baslik) in gorunenler)

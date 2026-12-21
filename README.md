@@ -2,52 +2,182 @@
 
 # OtoSis — Oto Servis Sistemi
 
-Yapay zeka destekli oto servis yönetim uygulaması. Nesne Tabanlı Programlama dersi dönem projesi.
+Yapay zekâ destekli oto servis yönetim uygulaması. **Nesne Tabanlı Programlama** dersi dönem projesi.
 
-Müşteri, araç, servis kaydı, yapılan işlem ve kullanılan parça bilgilerini yönetir.
-Danışmanın girdiği şikâyet metninden Google Gemini ile arıza ön teşhisi ve işlem/parça önerisi üretir.
+Bir oto servisin günlük işini tek ekranda toplar: müşteri ve araç kaydı, iş emri açma, ustaya atama,
+yapılan işçilik ve kullanılan parçaların takibi, stok, servis fişi ve yönetim raporları.
+Danışmanın yazdığı şikâyet metninden **Google Gemini** ile arıza ön teşhisi ve maliyet planı üretilir.
+
+## Özellikler
+
+- **Giriş ve rol bazlı yetkilendirme** — her personelin kendi hesabı vardır; Yönetici, Servis Danışmanı ve Usta rolleri farklı ekranları görür. Şifreler PBKDF2 (SHA-256, 100.000 tekrar, rastgele tuz) ile özetlenerek saklanır.
+- **Ana sayfa (pano)** — açık iş emirleri, kritik stok, aylık ciro ve önceki aya göre değişim, son 7 günün ciro grafiği, iş emirlerinin durum dağılımı.
+- **Müşteri, araç, parça ve personel yönetimi** — ekleme, düzenleme, silme, arama; zorunlu alan ve iş kuralı doğrulamaları.
+- **İş emri (servis kaydı) akışı** — Beklemede → İşlemde → Tamamlandı → Teslim Edildi (veya İptal). Durum adımları ekranda gösterilir, her durumda yalnızca geçerli işlemler açıktır.
+- **İşçilik ve parça kalemleri** — eklenen kalemler düzenlenebilir ve kaldırılabilir; parça eklenince stoktan düşer, kaldırılınca stoka geri döner.
+- **Yapay zekâ ön teşhisi** — Gemini şikâyeti yorumlar, olası arızaları ve gerekli işlem/parçaları önerir. Parçalar servisin kendi kataloğundan seçilir, fiyatlar katalogdan ve saatlik işçilik ücretinden hesaplanır. Danışman maliyet planında kalemleri işaretleyip tek tıkla iş emrine ekler; müşteriye işe başlamadan tahmini tutar söylenebilir.
+- **Servis fişi** — DevExpress XtraReports ile yazdırılabilir / PDF'e aktarılabilir fiş.
+- **Raporlar** — dönem seçimi (bu ay, geçen ay, son 3 ay, bu yıl, tümü), ciro ve iş sayıları, personel performansı ve prim hesabı, en çok kullanılan parçalar, Excel'e aktarma.
+- **Hata kaydı** — beklenmeyen hatalar kullanıcıya anlaşılır mesajla gösterilir ve günlük log dosyasına yazılır.
 
 ## Kullanılan teknolojiler
 
 | Alan | Teknoloji |
 |---|---|
 | Dil / ortam | C#, .NET 10, Visual Studio 2026 |
-| Arayüz | Windows Forms + DevExpress WinForms |
+| Arayüz | Windows Forms + DevExpress WinForms 26.2 |
 | Veritabanı | SQL Server LocalDB |
-| Veri erişimi | Entity Framework Core (Code-First, migration) |
-| Yapay zeka | Google Gemini API (HttpClient ile) |
-| Raporlama | DevExpress XtraReports |
+| Veri erişimi | Entity Framework Core 10 (Code-First, migration) |
+| Yapay zekâ | Google Gemini API (`HttpClient`, yapılandırılmış JSON çıktısı) |
+| Raporlama | DevExpress XtraReports, XtraCharts |
+| Sürüm kontrolü | Git / GitHub |
 
 ## Mimari
 
-Katmanlı (N-Tier) mimari:
+Katmanlı (N-Tier) mimari. Her katman ayrı bir proje:
 
 ```
 src/
-├── OtoServis.Entities     → Varlık sınıfları (tüm katmanlar kullanır)
-├── OtoServis.DataAccess   → EF Core DbContext, generic repository
-├── OtoServis.Business     → İş kuralları, doğrulama, yapay zeka servisi
-└── OtoServis.UI           → DevExpress arayüzü (başlangıç projesi)
+├── OtoServis.Entities     → Varlık sınıfları ve enum'lar (tüm katmanlar kullanır)
+├── OtoServis.DataAccess   → EF Core DbContext, tablo yapılandırmaları, generic repository, migration'lar
+├── OtoServis.Business     → İş kuralları, doğrulama, özel istisnalar, şifreleme, yapay zekâ servisi, raporlar
+└── OtoServis.UI           → DevExpress arayüzü, formlar, servis fişi (başlangıç projesi)
 ```
 
-Bağımlılık yönü: `UI → Business → DataAccess → Entities`
+Bağımlılık yönü: `UI → Business → DataAccess → Entities`. Arayüz veritabanına doğrudan erişmez; her işlem bir servis sınıfı üzerinden yapılır.
+
+### Veritabanı (ER diyagramı)
+
+```mermaid
+erDiagram
+    MUSTERI ||--o{ ARAC : sahibidir
+    ARAC ||--o{ SERVIS_KAYDI : "servise gelir"
+    PERSONEL ||--o{ SERVIS_KAYDI : "danisman / usta"
+    SERVIS_KAYDI ||--o{ SERVIS_ISLEM : "iscilik kalemleri"
+    SERVIS_KAYDI ||--o{ SERVIS_PARCA : "kullanilan parcalar"
+    PARCA ||--o{ SERVIS_PARCA : "kullanilir"
+    PERSONEL ||--o| KULLANICI : "giris hesabi"
+
+    MUSTERI {
+        int Id
+        string Ad
+        string Soyad
+        string Telefon
+        string Eposta
+    }
+    ARAC {
+        int Id
+        string Plaka
+        string Marka
+        string Model
+        int Yil
+        int MusteriId
+    }
+    PERSONEL {
+        int Id
+        string Ad
+        string Soyad
+        string PersonelTuru
+        string UzmanlikAlani
+        bool AktifMi
+    }
+    SERVIS_KAYDI {
+        int Id
+        int AracId
+        int DanismanId
+        int UstaId
+        string SikayetMetni
+        string AiOnTeshis
+        int Durum
+        datetime GirisTarihi
+        datetime TeslimTarihi
+    }
+    SERVIS_ISLEM {
+        int Id
+        int ServisKaydiId
+        string Aciklama
+        decimal Ucret
+    }
+    PARCA {
+        int Id
+        string ParcaKodu
+        string Ad
+        decimal BirimFiyat
+        int StokMiktari
+    }
+    SERVIS_PARCA {
+        int Id
+        int ServisKaydiId
+        int ParcaId
+        int Adet
+        decimal BirimFiyat
+    }
+    KULLANICI {
+        int Id
+        string KullaniciAdi
+        string SifreOzeti
+        int Rol
+        int PersonelId
+    }
+```
+
+`Usta` ve `ServisDanismani` tek `Personeller` tablosunda tutulur (TPH kalıtımı, ayırıcı sütun `PersonelTuru`).
+
+### Nesne yönelimli programlama karşılıkları
+
+| Kavram | Projedeki yeri |
+|---|---|
+| Sınıf / nesne, kapsülleme | Tüm varlıklar; `ServisKaydi.GenelToplam` gibi hesaplanan, yalnızca okunur özellikler; `Arac.Plaka` setter'ında biçim düzeltme |
+| Kalıtım | `BaseEntity` → tüm varlıklar; `Personel` (abstract) → `Usta`, `ServisDanismani` |
+| Çok biçimlilik | `Personel.HesaplaPrim()` — usta %5, danışman %2; rapor ekranı türü bilmeden çağırır |
+| Soyut sınıf / arayüz | `Personel`, `ServisBase<T>` (şablon metot), `IRepository<T>`, `IAiService` |
+| Generic yapılar | `Repository<T>`, `ServisBase<T>`, koleksiyonlar ve LINQ |
+| İstisna yönetimi | `IsKuraliException`, `DogrulamaException`, `KayitBulunamadiException`, `AiServisException`; arayüzde tek noktadan `try/catch` |
+| Katmanlı mimari | Entities / DataAccess / Business / UI projeleri |
 
 ## Kurulum ve çalıştırma
 
-1. Gereksinimler: Visual Studio 2026 (".NET masaüstü geliştirme" iş yükü), .NET 10 SDK, SQL Server LocalDB, DevExpress WinForms.
+1. **Gereksinimler:** Visual Studio 2026 (".NET masaüstü geliştirme" iş yükü), .NET 10 SDK, SQL Server LocalDB, DevExpress WinForms 26.2.
 2. Repoyu klonlayın ve `OtoServisOtomasyonu.slnx` dosyasını açın.
-3. `src/OtoServis.UI/appsettings.example.json` dosyasını aynı klasöre `appsettings.Local.json` adıyla kopyalayın; Gemini API anahtarınızı yazın.
+3. `src/OtoServis.UI/appsettings.example.json` dosyasını aynı klasöre **`appsettings.Local.json`** adıyla kopyalayın ve Gemini API anahtarınızı yazın.
    - Anahtar ücretsiz olarak [Google AI Studio](https://aistudio.google.com/apikey) üzerinden alınır.
    - `Gemini:Model` boş bırakılırsa `gemini-flash-lite-latest` kullanılır.
-   - `appsettings.Local.json` `.gitignore` içindedir; anahtar depoya gönderilmez.
-4. Veritabanını oluşturun (Package Manager Console, Default project: `OtoServis.DataAccess`):
+   - `Servis:SaatlikIscilikUcreti` maliyet planındaki işçilik hesabında kullanılır.
+4. Veritabanını oluşturun: **Araçlar → NuGet Paket Yöneticisi → Paket Yöneticisi Konsolu**, *Default project:* `OtoServis.DataAccess`:
    ```
    Update-Database
    ```
-5. `OtoServis.UI` projesini başlangıç projesi yapıp çalıştırın (F5).
+5. `OtoServis.UI` projesini başlangıç projesi yapıp çalıştırın (F5). İlk açılışta yönetici hesabı ve her personel için giriş hesabı otomatik oluşturulur.
+6. *(İsteğe bağlı)* Örnek veri için çıktı klasörüne (`bin/Debug/net10.0-windows/`) boş bir `ornek-veri.yukle` dosyası koyup uygulamayı başlatın; müşteri, araç, parça ve son üç aya yayılmış iş emirleri eklenir.
 
-> `appsettings.Local.json` dosyası `.gitignore` ile hariç tutulmuştur; API anahtarı ve bağlantı dizesi repoya yüklenmez.
+> **Güvenlik:** `appsettings.Local.json` `.gitignore` ile hariç tutulur; API anahtarı ve bağlantı dizesi repoya yüklenmez.
+
+## Kullanıcılar ve roller
+
+Yeni personeli yönetici **Personel** ekranından ekler; kullanıcı adı ad-soyaddan önerilir (`ad.soyad`), ilk şifreyi yönetici belirler.
+Örnek veriyle gelen hesaplar:
+
+| Rol | Kullanıcı adı | Şifre |
+|---|---|---|
+| Yönetici | `yonetici` | `Yonetici.2026` |
+| Usta | `ahmet.yilmaz`, `selim.sayin`, `kemal.aksoy`, `oguz.er` | `OtoSis.2026` |
+| Servis Danışmanı | `ayse.demir`, `elif.burcak`, `merve.kilic` | `OtoSis.2026` |
+
+| Ekran / işlem | Yönetici | Danışman | Usta |
+|---|:-:|:-:|:-:|
+| Ana sayfa, müşteriler, araçlar | ✓ | ✓ | – |
+| İş emri açma, usta atama, teslim / iptal | ✓ | ✓ | – |
+| İş emirlerini görme, işlem ve parça ekleme | ✓ | ✓ | ✓ (Beklemede hariç; kendi işleri vurgulu) |
+| Parçalar | ✓ | ✓ | yalnızca görüntüleme |
+| Personel ve hesaplar, raporlar | ✓ | – | – |
+
+> Bu hesaplar demo amaçlıdır; gerçek kullanımda şifreler personel ekranından değiştirilmelidir.
+
+## Notlar
+
+- DevExpress deneme (trial) sürümü kullanıldığı için servis fişinin üstünde deneme filigranı görünür.
+- Projenin geliştirilmesinde yapay zekâ asistanından (Claude) kod yazma, hata ayıklama ve tasarım konusunda yardım alınmıştır; mimari kararlar, testler ve son kontroller geliştirici tarafından yapılmıştır.
 
 ## Geliştirici
 
-Mustafa Murat Hilaloğlu
+Mustafa Murat Hilaloğlu — Yazılım Mühendisliği, Fırat Üniversitesi
