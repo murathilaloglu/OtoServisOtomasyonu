@@ -20,6 +20,24 @@ Danışmanın yazdığı şikâyet metninden **Google Gemini** ile arıza ön te
 - **Raporlar** — dönem seçimi (bu ay, geçen ay, son 3 ay, bu yıl, tümü), ciro ve iş sayıları, personel performansı ve prim hesabı, en çok kullanılan parçalar, Excel'e aktarma.
 - **Hata kaydı** — beklenmeyen hatalar kullanıcıya anlaşılır mesajla gösterilir ve günlük log dosyasına yazılır.
 
+## Ekran görüntüleri
+
+| Giriş | Ana sayfa |
+|---|---|
+| <img src="docs/ekran-goruntuleri/01-giris.png" width="420"> | <img src="docs/ekran-goruntuleri/02-ana-sayfa.png" width="420"> |
+
+| İş emri detayı | Yapay zekâ maliyet planı |
+|---|---|
+| <img src="docs/ekran-goruntuleri/04-is-emri-detay.png" width="420"> | <img src="docs/ekran-goruntuleri/05-ai-maliyet-plani.png" width="420"> |
+
+| Servis kayıtları | Usta görünümü (kendi işleri vurgulu) |
+|---|---|
+| <img src="docs/ekran-goruntuleri/03-servis-kayitlari.png" width="420"> | <img src="docs/ekran-goruntuleri/09-usta-gorunumu.png" width="420"> |
+
+| Raporlar ve personel primi | Servis fişi | Yeni personel ve giriş hesabı |
+|---|---|---|
+| <img src="docs/ekran-goruntuleri/07-raporlar.png" width="300"> | <img src="docs/ekran-goruntuleri/06-servis-fisi.png" width="260"> | <img src="docs/ekran-goruntuleri/08-yeni-personel.png" width="200"> |
+
 ## Kullanılan teknolojiler
 
 | Alan | Teknoloji |
