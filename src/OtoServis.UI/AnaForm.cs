@@ -68,6 +68,9 @@ public partial class AnaForm : FluentDesignForm
 
     protected override void OnLoad(EventArgs e)
     {
+        // İlk açılışta pencere büyütülürken ve ana sayfa yerleşirken oluşan kaymayı göstermemek için
+        // pencere görünmez başlar; içerik tamamen çizildikten sonra (OnShown) görünür yapılır.
+        Opacity = 0;
         base.OnLoad(e);
         if (Oturum.UstaMi)
         {
@@ -81,30 +84,53 @@ public partial class AnaForm : FluentDesignForm
         }
     }
 
+    protected override void OnShown(EventArgs e)
+    {
+        base.OnShown(e);
+        PerformLayout();
+        Refresh();
+        Opacity = 1;
+    }
+
     /// <summary>
     /// Generic metot: istenen sayfayı içerik alanında gösterir.
-    /// İlk seferde oluşturur; sonraki seferlerde öne getirir ve IYenilenebilir ise verisini tazeler.
+    /// İlk seferde oluşturur; sonraki seferlerde yeniden gösterir ve IYenilenebilir ise verisini tazeler.
+    /// Diğer sayfalar gizlenir: üst üste duran sayfalardan alttakinin yeniden çizimi
+    /// (ör. ana sayfa grafikleri) üstteki sayfanın üzerine taşmasın.
     /// </summary>
     private void SayfaAc<TSayfa>() where TSayfa : Form, new()
     {
-        if (_sayfalar.TryGetValue(typeof(TSayfa), out var sayfa) && !sayfa.IsDisposed)
+        fluentDesignFormContainer.SuspendLayout();
+        try
         {
-            sayfa.BringToFront();
-            if (sayfa is IYenilenebilir yenilenebilir)
+            if (!_sayfalar.TryGetValue(typeof(TSayfa), out var sayfa) || sayfa.IsDisposed)
+            {
+                sayfa = new TSayfa
+                {
+                    TopLevel = false,
+                    FormBorderStyle = FormBorderStyle.None,
+                    Dock = DockStyle.Fill
+                };
+                _sayfalar[typeof(TSayfa)] = sayfa;
+                fluentDesignFormContainer.Controls.Add(sayfa);
+            }
+            else if (sayfa is IYenilenebilir yenilenebilir)
+            {
                 yenilenebilir.Yenile();
-            return;
-        }
+            }
 
-        sayfa = new TSayfa
+            foreach (var diger in _sayfalar.Values)
+                if (!ReferenceEquals(diger, sayfa) && !diger.IsDisposed)
+                    diger.Hide();
+
+            sayfa.Show();
+            sayfa.BringToFront();
+        }
+        finally
         {
-            TopLevel = false,
-            FormBorderStyle = FormBorderStyle.None,
-            Dock = DockStyle.Fill
-        };
-        _sayfalar[typeof(TSayfa)] = sayfa;
-        fluentDesignFormContainer.Controls.Add(sayfa);
-        sayfa.Show();
-        sayfa.BringToFront();
+            fluentDesignFormContainer.ResumeLayout(true);
+        }
+        fluentDesignFormContainer.Invalidate(true);
     }
 
     private void elmAnaSayfa_Click(object sender, EventArgs e) => SayfaAc<AnaSayfaForm>();
